@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildRoomScene, ROOM } from './roomBuilder.js';
+import { createExhibitionManager } from './exhibitionManager.js';
 
 const host = document.getElementById('canvas-host');
 
@@ -301,23 +302,34 @@ function applyLightingMode(mode) {
 // UI Wiring
 const specsPanel = document.getElementById('specs-popover');
 const controlsPanel = document.getElementById('controls-drawer');
+const exhibitionPanel = document.getElementById('exhibition-drawer');
 const btnInfo = document.getElementById('btn-info');
 const btnControls = document.getElementById('btn-controls-toggle');
+const btnExhibition = document.getElementById('btn-exhibition');
 
 function setPanelOpen(panel, triggerBtn, open) {
   panel.hidden = !open;
   triggerBtn.setAttribute('aria-expanded', String(open));
 }
 
+btnExhibition.addEventListener('click', () => {
+  const willOpen = exhibitionPanel.hidden;
+  setPanelOpen(specsPanel, btnInfo, false);
+  setPanelOpen(controlsPanel, btnControls, false);
+  setPanelOpen(exhibitionPanel, btnExhibition, willOpen);
+});
+
 btnInfo.addEventListener('click', () => {
   const willOpen = specsPanel.hidden;
   setPanelOpen(controlsPanel, btnControls, false);
+  setPanelOpen(exhibitionPanel, btnExhibition, false);
   setPanelOpen(specsPanel, btnInfo, willOpen);
 });
 
 btnControls.addEventListener('click', () => {
   const willOpen = controlsPanel.hidden;
   setPanelOpen(specsPanel, btnInfo, false);
+  setPanelOpen(exhibitionPanel, btnExhibition, false);
   setPanelOpen(controlsPanel, btnControls, willOpen);
 });
 
@@ -326,6 +338,7 @@ document.querySelectorAll('[data-close-panel]').forEach((btn) => {
     const id = btn.getAttribute('data-close-panel');
     if (id === 'specs-popover') setPanelOpen(specsPanel, btnInfo, false);
     if (id === 'controls-drawer') setPanelOpen(controlsPanel, btnControls, false);
+    if (id === 'exhibition-drawer') setPanelOpen(exhibitionPanel, btnExhibition, false);
   });
 });
 
@@ -334,8 +347,189 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     setPanelOpen(specsPanel, btnInfo, false);
     setPanelOpen(controlsPanel, btnControls, false);
+    setPanelOpen(exhibitionPanel, btnExhibition, false);
   }
 });
+
+// =========================================================================
+// Exhibition Mockup Manager & Version Restore UI Wiring (Additive Only)
+// =========================================================================
+const exSelectedBox = document.getElementById('ex-selected-box');
+const exSelName = document.getElementById('ex-sel-name');
+const exSelCoords = document.getElementById('ex-sel-coords');
+const exRotSlider = document.getElementById('ex-rot-slider');
+const exRotVal = document.getElementById('ex-rot-val');
+const exItemCount = document.getElementById('ex-item-count');
+const exItemsList = document.getElementById('ex-items-list');
+const exVerNameInput = document.getElementById('ex-ver-name');
+const exVersionsList = document.getElementById('ex-versions-list');
+
+const exhibition = createExhibitionManager({
+  scene,
+  camera,
+  renderer,
+  controls,
+  onChange: renderExhibitionUI,
+});
+
+function renderExhibitionUI(summary) {
+  exItemCount.textContent = String(summary.items.length);
+
+  // Selected item inspector
+  if (summary.selected) {
+    exSelectedBox.hidden = false;
+    exSelName.textContent = summary.selected.label;
+    const cmX = Math.round(summary.selected.x * 100);
+    const cmZ = Math.round(summary.selected.z * 100);
+    exSelCoords.textContent = `X: ${cmX} · Z: ${cmZ} ซม.`;
+    exRotSlider.value = String(summary.selected.rotDeg);
+    exRotVal.textContent = `${summary.selected.rotDeg}°`;
+  } else {
+    exSelectedBox.hidden = true;
+  }
+
+  // Placed items chips
+  exItemsList.innerHTML = '';
+  if (summary.items.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'ex-empty-msg';
+    empty.textContent = 'ยังไม่มีชิ้นงานนิทรรศการ (ห้องเปล่าเวอร์ชัน v1)';
+    exItemsList.appendChild(empty);
+  } else {
+    for (const it of summary.items) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `ex-item-chip${summary.selected?.id === it.id ? ' is-selected' : ''}`;
+      chip.textContent = it.label;
+      chip.addEventListener('click', () => exhibition.selectItem(it.id));
+      exItemsList.appendChild(chip);
+    }
+  }
+
+  // Versions list (Built-in v1 Restore + Recommended Preset + User Saved Snapshots)
+  exVersionsList.innerHTML = '';
+
+  const builtinVersions = [
+    { id: '__v1_original__', name: 'v1 — ห้องเปล่าดั้งเดิม (Restore Original)' },
+    { id: '__preset_recommended__', name: 'Preset — ชุดจัดนิทรรศการแนะนำ (5 ชิ้น)' },
+  ];
+
+  for (const bv of builtinVersions) {
+    const row = document.createElement('div');
+    row.className = 'ex-ver-row is-builtin';
+    const title = document.createElement('span');
+    title.className = 'ex-ver-name';
+    title.textContent = bv.name;
+    const actions = document.createElement('div');
+    actions.className = 'ex-ver-actions';
+    const restoreBtn = document.createElement('button');
+    restoreBtn.type = 'button';
+    restoreBtn.className = 'ex-mini-btn';
+    restoreBtn.textContent = 'Restore';
+    restoreBtn.addEventListener('click', () => {
+      exhibition.restoreVersionById(bv.id);
+      if (bv.id === '__v1_original__') {
+        // Also reset default base toggles cleanly if user restores v1
+        document.getElementById('toggle-furniture').checked = false;
+        roomObj.groups.furniture.visible = false;
+      }
+    });
+    actions.appendChild(restoreBtn);
+    row.append(title, actions);
+    exVersionsList.appendChild(row);
+  }
+
+  for (const ver of summary.versions) {
+    const row = document.createElement('div');
+    row.className = 'ex-ver-row';
+    const title = document.createElement('span');
+    title.className = 'ex-ver-name';
+    title.textContent = ver.name;
+    title.title = ver.name;
+
+    const actions = document.createElement('div');
+    actions.className = 'ex-ver-actions';
+
+    const restoreBtn = document.createElement('button');
+    restoreBtn.type = 'button';
+    restoreBtn.className = 'ex-mini-btn';
+    restoreBtn.textContent = 'Restore';
+    restoreBtn.addEventListener('click', () => exhibition.restoreVersionById(ver.id));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'ex-mini-btn';
+    delBtn.textContent = 'ลบ';
+    delBtn.addEventListener('click', () => exhibition.deleteSavedVersion(ver.id));
+
+    actions.append(restoreBtn, delBtn);
+    row.append(title, actions);
+    exVersionsList.appendChild(row);
+  }
+}
+
+// Add Item buttons
+document.querySelectorAll('[data-add-item]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    exhibition.addItem(btn.getAttribute('data-add-item'));
+  });
+});
+
+document.getElementById('btn-ex-preset').addEventListener('click', () => {
+  exhibition.applyRecommendedPreset();
+});
+
+document.getElementById('btn-ex-clear').addEventListener('click', () => {
+  exhibition.clearAll();
+});
+
+exRotSlider.addEventListener('input', (e) => {
+  exhibition.setSelectedRotation(Number(e.target.value));
+});
+
+document.querySelectorAll('[data-rot-delta]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    exhibition.rotateSelectedBy(Number(btn.getAttribute('data-rot-delta')));
+  });
+});
+
+document.querySelectorAll('[data-rot-set]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    exhibition.setSelectedRotation(Number(btn.getAttribute('data-rot-set')));
+  });
+});
+
+document.querySelectorAll('[data-nudge]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const [dx, dz] = btn.getAttribute('data-nudge').split(',').map(Number);
+    exhibition.nudgeSelected(dx, dz);
+  });
+});
+
+document.getElementById('btn-ex-dup').addEventListener('click', () => {
+  exhibition.duplicateSelected();
+});
+
+document.getElementById('btn-ex-del').addEventListener('click', () => {
+  exhibition.deleteSelected();
+});
+
+document.getElementById('btn-ex-save-ver').addEventListener('click', () => {
+  exhibition.saveVersion(exVerNameInput.value);
+  exVerNameInput.value = '';
+});
+
+// Delete selected exhibition item with Delete/Backspace when not typing in an input
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && document.activeElement?.tagName !== 'INPUT') {
+    if (exhibition.getSelected()) {
+      exhibition.deleteSelected();
+    }
+  }
+});
+
+// Initialize Exhibition UI (starts cleanly empty = v1 room until user adds or clicks preset)
+renderExhibitionUI(exhibition.getSummary());
 
 // Toggle Controls
 document.getElementById('toggle-cutaway').addEventListener('change', (e) => {

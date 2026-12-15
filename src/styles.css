@@ -452,3 +452,327 @@ p {
     inline-size: auto;
   }
 }
+
+/* =========================================================================
+   Exhibition Designer Card & Version Restore Styles (Additive Only)
+   ========================================================================= */
+.icon-pill-exhibition {
+  border-color: rgba(109, 40, 217, 0.25);
+  color: #4c1d95;
+}
+
+.icon-pill-exhibition[aria-expanded="true"] {
+  background: #6d28d9;
+  border-color: #6d28d9;
+  color: #ffffff;
+}
+
+.exhibition-panel {
+  inline-size: min(23.5rem, calc(100dvw - 1.5rem));
+}
+
+.ex-hint {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.38;
+  margin-block-end: 0.65rem;
+}
+
+.ex-section {
+  padding-block-start: 0.65rem;
+  margin-block-start: 0.65rem;
+  border-block-start: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.ex-section:first-of-type {
+  padding-block-start: 0;
+  margin-block-start: 0;
+  border-block-start: 0;
+}
+
+.ex-section-title {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.ex-add-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+}
+
+.ex-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.45rem 0.65rem;
+  border-radius: 11px;
+  background: rgba(241, 245, 249, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.ex-add-btn:hover {
+  background: rgba(237, 233, 254, 0.75);
+  border-color: rgba(109, 40, 217, 0.35);
+}
+
+.ex-add-btn strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.ex-add-btn small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.ex-swatch {
+  inline-size: 14px;
+  block-size: 32px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.swatch-purple { background: linear-gradient(180deg, #7c3aed, #4c1d95); }
+.swatch-gold { background: linear-gradient(180deg, #5b2886, #d4a64a); }
+.swatch-indigo { background: linear-gradient(180deg, #1d4ed8, #6d28d9); }
+.swatch-wood { background: linear-gradient(180deg, #c49a6c, #683096); }
+
+.ex-quick-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem;
+  margin-block-start: 0.5rem;
+}
+
+.ex-btn-primary,
+.ex-btn-secondary,
+.ex-btn-ghost,
+.ex-btn-danger,
+.ex-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ex-btn-primary {
+  background: #6d28d9;
+  color: #ffffff;
+}
+
+.ex-btn-primary:hover {
+  background: #5b21b6;
+}
+
+.ex-btn-secondary {
+  background: rgba(109, 40, 217, 0.12);
+  color: #4c1d95;
+}
+
+.ex-btn-secondary:hover {
+  background: rgba(109, 40, 217, 0.2);
+}
+
+.ex-btn-ghost {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text-secondary);
+}
+
+.ex-btn-ghost:hover {
+  background: rgba(15, 23, 42, 0.12);
+  color: var(--text-primary);
+}
+
+.ex-btn-danger {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.ex-btn-danger:hover {
+  background: rgba(220, 38, 38, 0.22);
+}
+
+.ex-selected-box {
+  background: rgba(245, 243, 255, 0.88);
+  border: 1px solid rgba(109, 40, 217, 0.25);
+  border-radius: 13px;
+  padding: 0.65rem 0.7rem;
+}
+
+.ex-sel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-block-end: 0.45rem;
+}
+
+.ex-sel-head strong {
+  font-size: 0.83rem;
+  color: #4c1d95;
+}
+
+.ex-coords {
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ex-rot-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ex-rot-row label {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.ex-rot-row input[type="range"] {
+  inline-size: 100%;
+  accent-color: #6d28d9;
+}
+
+.ex-angle-pills {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.25rem;
+}
+
+.ex-mini-btn {
+  padding: 0.3rem 0.35rem;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  font-size: 0.73rem;
+  color: var(--text-primary);
+}
+
+.ex-mini-btn:hover {
+  background: #ede9fe;
+  border-color: rgba(109, 40, 217, 0.35);
+}
+
+.ex-nudge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.ex-nudge-label {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+
+.ex-nudge-btns {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.ex-sel-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-block-start: 0.55rem;
+}
+
+.ex-items-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ex-item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  background: rgba(241, 245, 249, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: var(--text-primary);
+}
+
+.ex-item-chip.is-selected {
+  background: #6d28d9;
+  color: #ffffff;
+  border-color: #6d28d9;
+}
+
+.ex-empty-msg {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.ex-ver-save-row {
+  display: flex;
+  gap: 0.35rem;
+  margin-block-end: 0.45rem;
+}
+
+.ex-ver-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 0.4rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.ex-versions-list {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ex-ver-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: 10px;
+  background: rgba(241, 245, 249, 0.8);
+  font-size: 0.74rem;
+}
+
+.ex-ver-row.is-builtin {
+  background: rgba(239, 246, 255, 0.9);
+  border: 1px solid rgba(37, 99, 235, 0.15);
+}
+
+.ex-ver-name {
+  min-inline-size: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-ver-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
