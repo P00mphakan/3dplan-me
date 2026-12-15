@@ -910,3 +910,160 @@ p {
   color: #ffffff;
   border-color: #b45309;
 }
+
+/* =========================================================================
+   Custom Artwork Upload & Shared Cross-Device Log Styles
+   ========================================================================= */
+.ex-upload-feedback {
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  font-size: 0.73rem;
+  line-height: 1.38;
+  margin-block-end: 0.45rem;
+}
+
+.ex-upload-feedback.is-error {
+  background: rgba(254, 226, 226, 0.95);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.ex-upload-feedback.is-success {
+  background: rgba(220, 252, 231, 0.95);
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  color: #166534;
+  font-weight: 600;
+}
+
+.ex-upload-list {
+  display: grid;
+  gap: 0.38rem;
+}
+
+.ex-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.42rem 0.58rem;
+  border-radius: 10px;
+  background: rgba(241, 245, 249, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.ex-upload-info {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.ex-upload-info strong {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ex-upload-info small {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-upload-btns {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.ex-upload-label {
+  cursor: pointer;
+  background: #6d28d9;
+  color: #ffffff;
+  border-color: #6d28d9;
+}
+
+.ex-upload-label:hover {
+  background: #5b21b6;
+  color: #ffffff;
+}
+
+.ex-ver-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-block-end: 0.35rem;
+}
+
+.ex-ver-header .ex-section-title {
+  margin: 0;
+}
+
+.ex-ver-tools {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.ex-sync-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.3rem 0.58rem;
+  border-radius: 8px;
+  margin-block-end: 0.45rem;
+  background: rgba(241, 245, 249, 0.9);
+  color: var(--text-secondary);
+}
+
+.ex-sync-pill.is-online {
+  background: rgba(220, 252, 231, 0.88);
+  color: #166534;
+}
+
+.ex-sync-pill.is-local {
+  background: rgba(254, 243, 199, 0.88);
+  color: #92400e;
+}
+
+.ex-log-details {
+  margin-block-start: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.ex-log-details summary {
+  cursor: pointer;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.ex-logs-list {
+  display: grid;
+  gap: 0.3rem;
+  margin-block-start: 0.45rem;
+  max-block-size: 9.5rem;
+  overflow-y: auto;
+}
+
+.ex-log-item {
+  font-size: 0.69rem;
+  line-height: 1.35;
+  padding: 0.32rem 0.45rem;
+  border-radius: 7px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  color: var(--text-primary);
+}
+
+.ex-log-meta {
+  display: block;
+  font-size: 0.64rem;
+  color: var(--text-secondary);
+}

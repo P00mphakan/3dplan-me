@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-15T13:50:00.000Z",
+  "versions": [],
+  "logs": [
+    {
+      "id": "log_init",
+      "timestamp": "2026-12-15T13:50:00.000Z",
+      "action": "init",
+      "device": "System",
+      "summary": "เริ่มต้นระบบเก็บ Log การจัดรูปแบบห้อง 3D (อาคารทันตพัฒนรักษ์)"
+    }
+  ]
+}

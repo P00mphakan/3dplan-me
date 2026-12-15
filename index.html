@@ -344,22 +344,85 @@
           <div id="ex-items-list" class="ex-items-list"></div>
         </section>
 
-        <!-- Version Snapshot & Restore -->
-        <section class="ex-section ex-version-section" aria-label="บันทึกและกู้คืนเวอร์ชัน">
-          <h3 class="ex-section-title">Restore Version (บันทึก / ย้อนกลับ)</h3>
+        <!-- Custom Artwork Upload (Strict Aspect Ratio) -->
+        <section class="ex-section ex-upload-section" aria-label="อัปโหลดภาพออกแบบจริงแทน Mockup">
+          <h3 class="ex-section-title">อัปโหลดภาพออกแบบจริง (เช็กสัดส่วนอัตโนมัติ)</h3>
+          <div id="ex-upload-feedback" class="ex-upload-feedback" hidden role="status" aria-live="polite"></div>
+
+          <div class="ex-upload-list">
+            <div class="ex-upload-row">
+              <div class="ex-upload-info">
+                <strong>Roll-Up 1 · สัดส่วน 80×200 ซม. เท่านั้น</strong>
+                <small id="ex-art-status-rollup_1">ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)</small>
+              </div>
+              <div class="ex-upload-btns">
+                <label class="ex-mini-btn ex-upload-label">
+                  <span>อัปโหลด</span>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" data-upload-slot="rollup_1" hidden />
+                </label>
+                <button type="button" class="ex-mini-btn" data-reset-slot="rollup_1" hidden>Mockup</button>
+              </div>
+            </div>
+
+            <div class="ex-upload-row">
+              <div class="ex-upload-info">
+                <strong>Roll-Up 2 · สัดส่วน 80×200 ซม. เท่านั้น</strong>
+                <small id="ex-art-status-rollup_2">ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)</small>
+              </div>
+              <div class="ex-upload-btns">
+                <label class="ex-mini-btn ex-upload-label">
+                  <span>อัปโหลด</span>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" data-upload-slot="rollup_2" hidden />
+                </label>
+                <button type="button" class="ex-mini-btn" data-reset-slot="rollup_2" hidden>Mockup</button>
+              </div>
+            </div>
+
+            <div class="ex-upload-row">
+              <div class="ex-upload-info">
+                <strong>Backdrop 660 · สัดส่วน 650×240 ซม. เท่านั้น</strong>
+                <small id="ex-art-status-board_660">ใช้ภาพ Mockup ตั้งต้น (65:24)</small>
+              </div>
+              <div class="ex-upload-btns">
+                <label class="ex-mini-btn ex-upload-label">
+                  <span>อัปโหลด</span>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" data-upload-slot="board_660" hidden />
+                </label>
+                <button type="button" class="ex-mini-btn" data-reset-slot="board_660" hidden>Mockup</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Version Snapshot, Shared Cloud Log & Restore -->
+        <section class="ex-section ex-version-section" aria-label="บันทึก Log การจัดรูปแบบและกู้คืนเวอร์ชัน">
+          <div class="ex-ver-header">
+            <h3 class="ex-section-title">Restore Version &amp; Cloud Log (ดูได้ทุกเครื่อง)</h3>
+            <div class="ex-ver-tools">
+              <button type="button" id="btn-ex-sync" class="ex-mini-btn" title="ดึง Log ล่าสุดจากทุกเครื่อง">รีเฟรช</button>
+              <button type="button" id="btn-ex-export" class="ex-mini-btn" title="ดาวน์โหลดไฟล์ Log (.json)">JSON</button>
+            </div>
+          </div>
+          <div id="ex-sync-pill" class="ex-sync-pill">กำลังตรวจสอบการซิงค์ Log...</div>
+
           <div class="ex-ver-save-row">
             <input
               type="text"
               id="ex-ver-name"
               class="ex-ver-input"
-              placeholder="ตั้งชื่อเวอร์ชัน เช่น แบบที่ 1"
-              maxlength="40"
+              placeholder="ตั้งชื่อเวอร์ชัน เช่น แบบจัดบูธ 1"
+              maxlength="50"
               aria-label="ชื่อเวอร์ชันที่จะบันทึก"
             />
             <button type="button" id="btn-ex-save-ver" class="ex-btn-primary">บันทึก</button>
           </div>
 
           <div id="ex-versions-list" class="ex-versions-list"></div>
+
+          <details class="ex-log-details">
+            <summary>ประวัติ Log การจัดรูปแบบ (<span id="ex-log-count">0</span>)</summary>
+            <div id="ex-logs-list" class="ex-logs-list"></div>
+          </details>
         </section>
       </aside>
 

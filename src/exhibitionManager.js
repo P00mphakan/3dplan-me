@@ -731,6 +731,95 @@ function buildSelectionRing(w, d) {
 // =========================================================================
 
 const STORAGE_KEY = 'room3d_exhibition_versions_v1';
+const LOGS_STORAGE_KEY = 'room3d_exhibition_logs_v1';
+
+export const ARTWORK_SPECS = {
+  rollup_1: {
+    label: 'Roll-Up 1',
+    cmW: 80,
+    cmH: 200,
+    cmText: '80 × 200 ซม.',
+    ratioText: '2 : 5 (แนวตั้ง)',
+    targetRatio: 80 / 200, // 0.40
+    minRatio: 0.38,
+    maxRatio: 0.42,
+    maxLongEdge: 1500,
+  },
+  rollup_2: {
+    label: 'Roll-Up 2',
+    cmW: 80,
+    cmH: 200,
+    cmText: '80 × 200 ซม.',
+    ratioText: '2 : 5 (แนวตั้ง)',
+    targetRatio: 80 / 200, // 0.40
+    minRatio: 0.38,
+    maxRatio: 0.42,
+    maxLongEdge: 1500,
+  },
+  board_660: {
+    label: 'Backdrop 660',
+    cmW: 650,
+    cmH: 240,
+    cmText: '650 × 240 ซม.',
+    ratioText: '65 : 24 (แนวนอนยาว)',
+    targetRatio: 650 / 240, // 2.7083
+    minRatio: 2.57,
+    maxRatio: 2.84,
+    maxLongEdge: 1920,
+  },
+};
+
+function detectDeviceLabel() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Mac/i.test(ua)) return 'Mac';
+  if (/Win/i.test(ua)) return 'Windows';
+  return 'Web';
+}
+
+function readFileAsImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์ภาพได้ กรุณาเลือกไฟล์ JPG, PNG หรือ WebP'));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error('ไม่สามารถเปิดไฟล์ภาพได้'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImageFromDataUrl(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('โหลดภาพไม่สำเร็จ'));
+    img.src = dataUrl;
+  });
+}
+
+function compressImagePreservingRatio(img, maxLongEdge = 1500, quality = 0.82) {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  const longEdge = Math.max(w, h);
+  const scale = longEdge > maxLongEdge ? maxLongEdge / longEdge : 1;
+  const cw = Math.max(1, Math.round(w * scale));
+  const ch = Math.max(1, Math.round(h * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, cw, ch);
+  // Use JPEG for compact cloud JSON storage while preserving exact aspect ratio
+  return {
+    dataUrl: canvas.toDataURL('image/jpeg', quality),
+    width: cw,
+    height: ch,
+  };
+}
 
 export const ITEM_CATALOG = {
   table_purple: {
@@ -819,16 +908,132 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     board_660: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }),
   };
 
+  const defaultMockupTextures = {
+    rollup_1: null,
+    rollup_2: null,
+    board_660: null,
+  };
+
+  // Tracks active custom artworks per slot: { name, origW, origH, dataUrl } | null
+  const customArtworks = {
+    rollup_1: null,
+    rollup_2: null,
+    board_660: null,
+  };
+
   ensureAssetsLoaded().then((imgs) => {
-    graphicMats.rollup_1.map = createRollUp1Texture(imgs);
-    graphicMats.rollup_1.needsUpdate = true;
+    defaultMockupTextures.rollup_1 = createRollUp1Texture(imgs);
+    defaultMockupTextures.rollup_2 = createRollUp2Texture(imgs);
+    defaultMockupTextures.board_660 = createWallBoard660Texture(imgs);
 
-    graphicMats.rollup_2.map = createRollUp2Texture(imgs);
-    graphicMats.rollup_2.needsUpdate = true;
-
-    graphicMats.board_660.map = createWallBoard660Texture(imgs);
-    graphicMats.board_660.needsUpdate = true;
+    if (!customArtworks.rollup_1) {
+      graphicMats.rollup_1.map = defaultMockupTextures.rollup_1;
+      graphicMats.rollup_1.needsUpdate = true;
+    }
+    if (!customArtworks.rollup_2) {
+      graphicMats.rollup_2.map = defaultMockupTextures.rollup_2;
+      graphicMats.rollup_2.needsUpdate = true;
+    }
+    if (!customArtworks.board_660) {
+      graphicMats.board_660.map = defaultMockupTextures.board_660;
+      graphicMats.board_660.needsUpdate = true;
+    }
   });
+
+  function applyImageTextureToSlot(slotKey, img) {
+    const tex = new THREE.Texture(img);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    graphicMats[slotKey].map = tex;
+    graphicMats[slotKey].needsUpdate = true;
+  }
+
+  async function uploadCustomArtwork(slotKey, file) {
+    const spec = ARTWORK_SPECS[slotKey];
+    if (!spec) return { ok: false, error: 'ไม่พบช่องอัปโหลดที่ระบุ' };
+    if (!file || !file.type.startsWith('image/')) {
+      return { ok: false, error: 'กรุณาเลือกไฟล์รูปภาพ (.jpg, .png, .webp) เท่านั้น' };
+    }
+
+    let img;
+    try {
+      img = await readFileAsImage(file);
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+
+    const origW = img.naturalWidth;
+    const origH = img.naturalHeight;
+    const actualRatio = origW / Math.max(1, origH);
+
+    // STRICT aspect-ratio validation (80x200 cm for Roll-Up, 650x240 cm for Backdrop)
+    if (actualRatio < spec.minRatio || actualRatio > spec.maxRatio) {
+      const approxCmW = Math.round(actualRatio * spec.cmH);
+      return {
+        ok: false,
+        error: `อัตราส่วนภาพไม่ถูกต้อง! ภาพนี้ขนาด ${origW}×${origH} px (เทียบเท่าประมาณ ${approxCmW}×${spec.cmH} ซม.) — ${spec.label} ต้องใช้สัดส่วน ${spec.cmText} [${spec.ratioText}] เท่านั้น`,
+      };
+    }
+
+    // Valid ratio! Apply crisp texture immediately and store compact copy for cross-device sync
+    applyImageTextureToSlot(slotKey, img);
+    const compressed = compressImagePreservingRatio(img, spec.maxLongEdge, 0.82);
+    customArtworks[slotKey] = {
+      name: file.name,
+      origW,
+      origH,
+      dataUrl: compressed.dataUrl,
+    };
+
+    appendLocalAndCloudLog(
+      'upload_artwork',
+      `อัปโหลดภาพจริง ${spec.label}: ${file.name} (${origW}×${origH} px)`
+    );
+    notify();
+    return {
+      ok: true,
+      info: `ใช้ภาพ ${file.name} (${origW}×${origH} px · ตรงสัดส่วน ${spec.cmText}) แล้ว`,
+    };
+  }
+
+  function resetArtworkToMockup(slotKey) {
+    if (!ARTWORK_SPECS[slotKey]) return;
+    customArtworks[slotKey] = null;
+    if (defaultMockupTextures[slotKey]) {
+      graphicMats[slotKey].map = defaultMockupTextures[slotKey];
+      graphicMats[slotKey].needsUpdate = true;
+    }
+    notify();
+  }
+
+  async function restoreArtworksMap(artworksMap) {
+    const map = artworksMap && typeof artworksMap === 'object' ? artworksMap : {};
+    for (const slotKey of Object.keys(ARTWORK_SPECS)) {
+      const entry = map[slotKey];
+      if (entry && entry.dataUrl) {
+        try {
+          const img = await loadImageFromDataUrl(entry.dataUrl);
+          customArtworks[slotKey] = {
+            name: entry.name || 'ภาพที่บันทึกไว้',
+            origW: entry.origW || img.naturalWidth,
+            origH: entry.origH || img.naturalHeight,
+            dataUrl: entry.dataUrl,
+          };
+          applyImageTextureToSlot(slotKey, img);
+        } catch {
+          resetArtworkToMockup(slotKey);
+        }
+      } else {
+        customArtworks[slotKey] = null;
+        if (defaultMockupTextures[slotKey]) {
+          graphicMats[slotKey].map = defaultMockupTextures[slotKey];
+          graphicMats[slotKey].needsUpdate = true;
+        }
+      }
+    }
+    notify();
+  }
 
   let nextId = 1;
   const items = new Map(); // id -> { id, type, label, group, ring, rotDeg, locked }
@@ -1048,9 +1253,13 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   }
 
   // =========================================================================
-  // VERSION SNAPSHOT & RESTORE SYSTEM (localStorage + Built-in v1 Restore)
+  // VERSION SNAPSHOT & CROSS-DEVICE SHARED LOG SYSTEM (/api/logs + localStorage)
   // =========================================================================
-  function getSavedVersions() {
+  let cachedVersions = readLocalVersions();
+  let cachedLogs = readLocalLogs();
+  let syncStatus = { state: 'syncing', message: 'กำลังซิงค์ Log กลาง...' };
+
+  function readLocalVersions() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -1060,52 +1269,243 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     }
   }
 
-  function saveVersion(nameInput = '') {
-    const list = getSavedVersions();
+  function writeLocalVersions(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 25)));
+    } catch {
+      // ignore quota errors
+    }
+  }
+
+  function readLocalLogs() {
+    try {
+      const raw = localStorage.getItem(LOGS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeLocalLogs(list) {
+    try {
+      localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(list.slice(0, 80)));
+    } catch {
+      // ignore
+    }
+  }
+
+  function getSavedVersions() {
+    return cachedVersions;
+  }
+
+  async function syncFromCloud() {
+    syncStatus = { state: 'syncing', message: 'กำลังดึง Log ล่าสุดจากทุกเครื่อง...' };
+    notify();
+    try {
+      const res = await fetch('/api/logs', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      if (payload.ok) {
+        if (Array.isArray(payload.versions)) {
+          // Merge cloud versions first, keep any unsynced local-only items
+          const cloudIds = new Set(payload.versions.map((v) => v.id));
+          const localOnly = readLocalVersions().filter((v) => !cloudIds.has(v.id));
+          cachedVersions = [...payload.versions, ...localOnly].slice(0, 25);
+          writeLocalVersions(cachedVersions);
+        }
+        if (Array.isArray(payload.logs)) {
+          cachedLogs = payload.logs;
+          writeLocalLogs(cachedLogs);
+        }
+        syncStatus = payload.writable
+          ? { state: 'online', message: payload.mode === 'local' ? 'ซิงค์ไฟล์ Log สำเร็จ (Local)' : 'ซิงค์ Cloud Log พร้อมดูได้ทุกเครื่อง' }
+          : { state: 'readonly', message: 'อ่าน Cloud Log ได้ (ตั้งค่า GITHUB_TOKEN บน Vercel เพื่อบันทึกข้ามเครื่อง)' };
+        notify();
+        return true;
+      }
+      throw new Error(payload.error || 'Sync failed');
+    } catch {
+      syncStatus = { state: 'local', message: 'โหมดบันทึกในเครื่องนี้ (LocalStorage)' };
+      notify();
+      return false;
+    }
+  }
+
+  async function appendLocalAndCloudLog(action, summary) {
+    const entry = {
+      id: `log_${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      action,
+      device: detectDeviceLabel(),
+      summary,
+    };
+    cachedLogs = [entry, ...cachedLogs].slice(0, 80);
+    writeLocalLogs(cachedLogs);
+    notify();
+
+    try {
+      const res = await fetch('/api/logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'log_event',
+          action,
+          device: entry.device,
+          summary,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.logs)) {
+          cachedLogs = data.logs;
+          writeLocalLogs(cachedLogs);
+          notify();
+        }
+      }
+    } catch {
+      // keep local log cleanly
+    }
+  }
+
+  function serializeArtworks() {
+    const out = {};
+    for (const [k, v] of Object.entries(customArtworks)) {
+      if (v && v.dataUrl) {
+        out[k] = { name: v.name, origW: v.origW, origH: v.origH, dataUrl: v.dataUrl };
+      }
+    }
+    return out;
+  }
+
+  async function saveVersion(nameInput = '') {
     const now = new Date();
     const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
     const count = items.size;
+    const device = detectDeviceLabel();
     const version = {
       id: `ver_${Date.now()}`,
-      name: nameInput.trim() || `เวอร์ชัน ${list.length + 1} (${count} ชิ้น · ${timeStr})`,
+      name: nameInput.trim() || `เวอร์ชัน ${cachedVersions.length + 1} (${count} ชิ้น · ${timeStr})`,
       createdAt: now.toISOString(),
+      device,
       items: serializeItems(),
+      artworks: serializeArtworks(),
     };
-    list.unshift(version);
-    const trimmed = list.slice(0, 20);
+
+    cachedVersions = [version, ...cachedVersions].slice(0, 25);
+    writeLocalVersions(cachedVersions);
+    cachedLogs = [
+      {
+        id: `log_${Date.now()}`,
+        timestamp: now.toISOString(),
+        action: 'save_version',
+        device,
+        summary: `บันทึก "${version.name}" (${count} ชิ้น)`,
+      },
+      ...cachedLogs,
+    ].slice(0, 80);
+    writeLocalLogs(cachedLogs);
+    syncStatus = { state: 'syncing', message: 'กำลังบันทึก Log ข้ามเครื่อง...' };
+    notify();
+
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      const res = await fetch('/api/logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'save_version',
+          device,
+          version,
+        }),
+      });
+      const payload = await res.json();
+      if (res.ok && payload.ok) {
+        if (Array.isArray(payload.versions)) {
+          cachedVersions = payload.versions;
+          writeLocalVersions(cachedVersions);
+        }
+        if (Array.isArray(payload.logs)) {
+          cachedLogs = payload.logs;
+          writeLocalLogs(cachedLogs);
+        }
+        syncStatus = { state: 'online', message: 'บันทึกขึ้น Cloud Log แล้ว (เปิดดูได้ทุกเครื่อง)' };
+      } else {
+        syncStatus = { state: 'local', message: 'บันทึกในเครื่องนี้แล้ว (Cloud ยังไม่พร้อมเขียน)' };
+      }
     } catch {
-      // ignore storage quota errors
+      syncStatus = { state: 'local', message: 'บันทึกในเครื่องนี้แล้ว (โหมดออฟไลน์)' };
     }
     notify();
     return version;
   }
 
-  function restoreVersionById(versionId) {
+  async function restoreVersionById(versionId) {
     if (versionId === '__v1_original__') {
       clearAll();
+      await restoreArtworksMap({});
+      appendLocalAndCloudLog('restore', 'กู้คืนเป็น v1 — ห้องเปล่าดั้งเดิม');
       return true;
     }
     if (versionId === '__preset_recommended__') {
       applyRecommendedPreset();
+      appendLocalAndCloudLog('preset', 'วางชุดจัดนิทรรศการแนะนำ (5 ชิ้น)');
       return true;
     }
-    const found = getSavedVersions().find((v) => v.id === versionId);
+    const found = cachedVersions.find((v) => v.id === versionId);
     if (!found) return false;
     loadLayout(found.items);
+    await restoreArtworksMap(found.artworks || {});
+    appendLocalAndCloudLog('restore', `กู้คืนเวอร์ชัน "${found.name}"`);
     return true;
   }
 
-  function deleteSavedVersion(versionId) {
-    const next = getSavedVersions().filter((v) => v.id !== versionId);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+  async function deleteSavedVersion(versionId) {
+    cachedVersions = cachedVersions.filter((v) => v.id !== versionId);
+    writeLocalVersions(cachedVersions);
     notify();
+
+    try {
+      const res = await fetch(`/api/logs?id=${encodeURIComponent(versionId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        const payload = await res.json();
+        if (payload.ok) {
+          if (Array.isArray(payload.versions)) {
+            cachedVersions = payload.versions;
+            writeLocalVersions(cachedVersions);
+          }
+          if (Array.isArray(payload.logs)) {
+            cachedLogs = payload.logs;
+            writeLocalLogs(cachedLogs);
+          }
+          notify();
+        }
+      }
+    } catch {
+      // local deletion already applied
+    }
   }
+
+  function exportLogsJson() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      room: 'อาคารทันตพัฒนรักษ์ 3D Plan (860×540×300 cm)',
+      currentLayout: serializeItems(),
+      versions: cachedVersions,
+      logs: cachedLogs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `3dplan-layout-logs-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Trigger initial cross-device cloud sync on startup
+  syncFromCloud();
 
   // =========================================================================
   // DIRECT 3D FLOOR DRAG & CLICK-TO-SELECT (Desktop Mouse + Mobile Touch)
@@ -1224,6 +1624,18 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     const sel = getSelected();
     return {
       globalLocked,
+      syncStatus,
+      artworks: {
+        rollup_1: customArtworks.rollup_1
+          ? { name: customArtworks.rollup_1.name, origW: customArtworks.rollup_1.origW, origH: customArtworks.rollup_1.origH }
+          : null,
+        rollup_2: customArtworks.rollup_2
+          ? { name: customArtworks.rollup_2.name, origW: customArtworks.rollup_2.origW, origH: customArtworks.rollup_2.origH }
+          : null,
+        board_660: customArtworks.board_660
+          ? { name: customArtworks.board_660.name, origW: customArtworks.board_660.origW, origH: customArtworks.board_660.origH }
+          : null,
+      },
       items: Array.from(items.values()).map((r) => ({
         id: r.id,
         type: r.type,
@@ -1245,6 +1657,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
           }
         : null,
       versions: getSavedVersions(),
+      logs: cachedLogs,
     };
   }
 
@@ -1265,6 +1678,10 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     deleteSelected,
     clearAll,
     applyRecommendedPreset,
+    uploadCustomArtwork,
+    resetArtworkToMockup,
+    syncFromCloud,
+    exportLogsJson,
     saveVersion,
     restoreVersionById,
     deleteSavedVersion,

@@ -370,6 +370,10 @@ const exLockStatus = document.getElementById('ex-lock-status');
 const exLockSub = document.getElementById('ex-lock-sub');
 const btnExLockItem = document.getElementById('btn-ex-lock-item');
 const btnExLockItemLabel = document.getElementById('btn-ex-lock-item-label');
+const exUploadFeedback = document.getElementById('ex-upload-feedback');
+const exSyncPill = document.getElementById('ex-sync-pill');
+const exLogCount = document.getElementById('ex-log-count');
+const exLogsList = document.getElementById('ex-logs-list');
 
 function setLockIcons(btnEl, locked) {
   const openSvg = btnEl.querySelector('.icon-unlocked');
@@ -514,6 +518,59 @@ function renderExhibitionUI(summary) {
     row.append(title, actions);
     exVersionsList.appendChild(row);
   }
+
+  // Update custom artwork slot statuses
+  if (summary.artworks) {
+    const defaultHints = {
+      rollup_1: 'ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)',
+      rollup_2: 'ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)',
+      board_660: 'ใช้ภาพ Mockup ตั้งต้น (65:24)',
+    };
+    for (const slot of ['rollup_1', 'rollup_2', 'board_660']) {
+      const infoEl = document.getElementById(`ex-art-status-${slot}`);
+      const resetBtn = document.querySelector(`[data-reset-slot="${slot}"]`);
+      const art = summary.artworks[slot];
+      if (infoEl) {
+        infoEl.textContent = art
+          ? `ภาพจริง: ${art.name} (${art.origW}×${art.origH} px)`
+          : defaultHints[slot];
+      }
+      if (resetBtn) {
+        resetBtn.hidden = !art;
+      }
+    }
+  }
+
+  // Update Cloud Sync status & Shared Activity Logs
+  if (summary.syncStatus && exSyncPill) {
+    exSyncPill.textContent = summary.syncStatus.message;
+    exSyncPill.classList.toggle('is-online', summary.syncStatus.state === 'online');
+    exSyncPill.classList.toggle('is-local', summary.syncStatus.state === 'local' || summary.syncStatus.state === 'readonly');
+  }
+
+  if (Array.isArray(summary.logs) && exLogsList && exLogCount) {
+    exLogCount.textContent = String(summary.logs.length);
+    exLogsList.innerHTML = '';
+    for (const lg of summary.logs.slice(0, 25)) {
+      const div = document.createElement('div');
+      div.className = 'ex-log-item';
+      const timeLabel = lg.timestamp
+        ? new Date(lg.timestamp).toLocaleString('th-TH', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
+      const meta = document.createElement('span');
+      meta.className = 'ex-log-meta';
+      meta.textContent = `${timeLabel} · ${lg.device || 'Web'}`;
+      const body = document.createElement('span');
+      body.textContent = lg.summary || '';
+      div.append(meta, body);
+      exLogsList.appendChild(div);
+    }
+  }
 }
 
 // Add Item buttons
@@ -577,6 +634,45 @@ btnExLockToggle.addEventListener('click', () => {
 
 btnExLockItem.addEventListener('click', () => {
   exhibition.toggleSelectedLocked();
+});
+
+// Strict-ratio Custom Artwork Upload handlers (Roll-Up 80x200 cm & Backdrop 650x240 cm)
+function showUploadFeedback(msg, isError) {
+  exUploadFeedback.hidden = false;
+  exUploadFeedback.textContent = msg;
+  exUploadFeedback.classList.toggle('is-error', isError);
+  exUploadFeedback.classList.toggle('is-success', !isError);
+}
+
+document.querySelectorAll('[data-upload-slot]').forEach((input) => {
+  input.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const slot = input.getAttribute('data-upload-slot');
+    const result = await exhibition.uploadCustomArtwork(slot, file);
+    if (result.ok) {
+      showUploadFeedback(result.info, false);
+    } else {
+      showUploadFeedback(result.error, true);
+    }
+    input.value = '';
+  });
+});
+
+document.querySelectorAll('[data-reset-slot]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const slot = btn.getAttribute('data-reset-slot');
+    exhibition.resetArtworkToMockup(slot);
+    showUploadFeedback('คืนค่าเป็นภาพ Mockup ตั้งต้นแล้ว', false);
+  });
+});
+
+document.getElementById('btn-ex-sync').addEventListener('click', () => {
+  exhibition.syncFromCloud();
+});
+
+document.getElementById('btn-ex-export').addEventListener('click', () => {
+  exhibition.exportLogsJson();
 });
 
 // Delete selected exhibition item with Delete/Backspace when not typing in an input
