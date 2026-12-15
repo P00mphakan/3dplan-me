@@ -1161,6 +1161,15 @@ p {
   display: block;
 }
 
+.ex-tile-rollup {
+  background: #d2d4d7;
+}
+
+.ex-tile-img-contain {
+  object-fit: contain;
+  padding: 2px;
+}
+
 .ex-tile-table {
   background: linear-gradient(135deg, #f5f3ff, #e9d5ff);
 }

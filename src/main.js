@@ -394,8 +394,8 @@ const btnDzChange = document.getElementById('btn-dz-change');
 const btnDzReset = document.getElementById('btn-dz-reset');
 
 const DEFAULT_TILE_THUMBS = {
-  rollup_1: './assets/building.jpg',
-  rollup_2: './assets/novem_product.jpg',
+  rollup_1: './assets/rollup_cover.jpg',
+  rollup_2: './assets/rollup_cover.jpg',
   board_660: './assets/building.jpg',
 };
 
