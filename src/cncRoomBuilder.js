@@ -295,15 +295,10 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   group.add(cncLight1, cncLight2);
 
   // =========================================================================
-  // 7. COMPLETE TORNOS + FOX HE 1000e + FULL BAR FEEDER
-  // Scaled cleanly (0.64) and placed at z = -7.65 so looking through the 230 cm
-  // glass window shows the ENTIRE machine complete from left to right!
+  // 7. TWIN FACING TORNOS + FOX HE 1000e + FULL-LENGTH BAR FEEDERS
+  // Two mirrored Swiss-type CNC lathes facing each other across the green aisle
+  // with long bar feeders spanning nearly the entire CNC room (matching real photos 3 & 4).
   // =========================================================================
-  const machineGroup = new THREE.Group();
-  machineGroup.name = 'tornosMachine';
-  machineGroup.position.set(-0.32, 0, zFront - 3.25); // z = -7.71
-  machineGroup.scale.setScalar(0.64);
-
   const matBlackCnc = new THREE.MeshStandardMaterial({
     color: 0x191d22,
     roughness: 0.42,
@@ -334,14 +329,11 @@ export function buildAdjacentCncRoom(sharedMaterials) {
     metalness: 0.22,
   });
 
-  // --- A. TORNOS Matte Black Main Enclosure (Left half) ---
-  const blackBase = createBox(1.38, 1.04, 1.18, matBlackCnc);
-  blackBase.position.set(-0.68, 0.52, 0);
-  machineGroup.add(blackBase);
-
-  const blackUpper = createBox(1.16, 0.86, 1.08, matBlackCnc);
-  blackUpper.position.set(-0.76, 1.44, 0.02);
-  machineGroup.add(blackUpper);
+  const matWarnYellow = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  const matOrange = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+  const matCartBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45, metalness: 0.3 });
+  const matDrum = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.45, metalness: 0.15 });
+  const matMatCloth = new THREE.MeshStandardMaterial({ color: 0x646b73, roughness: 0.95 });
 
   const chamberTex = createMachiningChamberTexture();
   const chamberMat = new THREE.MeshStandardMaterial({
@@ -349,132 +341,19 @@ export function buildAdjacentCncRoom(sharedMaterials) {
     roughness: 0.22,
     metalness: 0.35,
   });
-  const viewWin = createBox(0.72, 0.46, 0.03, chamberMat, false, false);
-  viewWin.position.set(-0.76, 1.47, 0.56);
-  machineGroup.add(viewWin);
 
   const tornosLogoTex = createLabelTexture(['TORNOS'], {
     bg: '#191d22',
     color: '#f8fafc',
     align: 'left',
   });
-  const tornosLogo = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.42, 0.12),
-    new THREE.MeshBasicMaterial({ map: tornosLogoTex })
-  );
-  tornosLogo.position.set(-1.12, 1.77, 0.565);
-  machineGroup.add(tornosLogo);
 
-  for (const dx of [-0.95, -0.42]) {
-    const latch = createBox(0.03, 0.09, 0.025, matAlumProfile, false, false);
-    latch.position.set(dx, 0.46, 0.595);
-    machineGroup.add(latch);
-  }
-
-  // --- B. TORNOS Tall Light-Gray Control Cabinet ---
-  const grayCabinet = createBox(1.06, 2.04, 1.16, matGrayCnc);
-  grayCabinet.position.set(0.52, 1.02, -0.02);
-  machineGroup.add(grayCabinet);
-
-  const doorSeam = createBox(0.012, 1.9, 0.012, matDarkTrim, false, false);
-  doorSeam.position.set(0.24, 1.0, 0.562);
-  machineGroup.add(doorSeam);
-
-  for (const vy of [1.46, 1.24]) {
-    const vent = createBox(0.18, 0.16, 0.02, matWhiteAlum, false, true);
-    vent.position.set(0.84, vy, 0.565);
-    machineGroup.add(vent);
-  }
-
-  const matWarnYellow = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-  const warnSticker = new THREE.Mesh(new THREE.CircleGeometry(0.032, 3), matWarnYellow);
-  warnSticker.rotation.z = Math.PI / 2;
-  warnSticker.position.set(0.95, 1.62, 0.568);
-  machineGroup.add(warnSticker);
-
-  // 3-Color LED Signal Tower Stack Light
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 12), matAlumProfile);
-  pole.position.set(0.64, 2.15, 0.2);
-  machineGroup.add(pole);
-
-  const stackColors = [
-    { y: 2.3, color: 0x22c55e, emissive: 0x16a34a },
-    { y: 2.36, color: 0xf59e0b, emissive: 0xd97706 },
-    { y: 2.42, color: 0xef4444, emissive: 0xb91c1c },
-  ];
-  for (const s of stackColors) {
-    const seg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.032, 0.032, 0.055, 16),
-      new THREE.MeshStandardMaterial({
-        color: s.color,
-        emissive: s.emissive,
-        emissiveIntensity: 0.75,
-        roughness: 0.25,
-      })
-    );
-    seg.position.set(0.64, s.y, 0.2);
-    machineGroup.add(seg);
-  }
-
-  // --- C. Curved Ribbed Corrugated Exhaust Duct ---
-  const ductCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.34, 1.88, 0.04),
-    new THREE.Vector3(-0.34, 2.22, 0.04),
-    new THREE.Vector3(-0.08, 2.3, 0.02),
-    new THREE.Vector3(0.58, 2.28, -0.02),
-    new THREE.Vector3(1.12, 2.14, -0.02),
-    new THREE.Vector3(1.36, 1.68, 0.06),
-  ]);
-  const ductTube = new THREE.Mesh(new THREE.TubeGeometry(ductCurve, 36, 0.11, 16, false), matDuct);
-  ductTube.castShadow = true;
-  machineGroup.add(ductTube);
-
-  const ribGeo = new THREE.TorusGeometry(0.113, 0.011, 8, 18);
-  const upVec = new THREE.Vector3(0, 0, 1);
-  for (let i = 1; i < 24; i++) {
-    const t = i / 24;
-    const pt = ductCurve.getPoint(t);
-    const tangent = ductCurve.getTangent(t).normalize();
-    const rib = new THREE.Mesh(ribGeo, matDarkTrim);
-    rib.position.copy(pt);
-    rib.quaternion.setFromUnitVectors(upVec, tangent);
-    machineGroup.add(rib);
-  }
-
-  // --- D. Losma FOX HE 1000e Mist Collector on Extruded Aluminum Stand ---
-  const foxGroup = new THREE.Group();
-  foxGroup.position.set(1.52, 0, 0.18);
-
-  const standH = 1.18;
-  const standW = 0.58;
-  const standD = 0.54;
-  for (const [lx, lz] of [
-    [-standW / 2, -standD / 2],
-    [standW / 2, -standD / 2],
-    [-standW / 2, standD / 2],
-    [standW / 2, standD / 2],
-  ]) {
-    const leg = createBox(0.036, standH, 0.036, matAlumProfile);
-    leg.position.set(lx, standH / 2, lz);
-    const foot = createBox(0.07, 0.018, 0.07, matDarkTrim, false, true);
-    foot.position.set(lx, 0.009, lz);
-    foxGroup.add(leg, foot);
-  }
-  for (const hy of [0.14, standH - 0.02]) {
-    const barF = createBox(standW, 0.034, 0.034, matAlumProfile);
-    barF.position.set(0, hy, standD / 2);
-    const barB = createBox(standW, 0.034, 0.034, matAlumProfile);
-    barB.position.set(0, hy, -standD / 2);
-    const barL = createBox(0.034, 0.034, standD, matAlumProfile);
-    barL.position.set(-standW / 2, hy, 0);
-    const barR = createBox(0.034, 0.034, standD, matAlumProfile);
-    barR.position.set(standW / 2, hy, 0);
-    foxGroup.add(barF, barB, barL, barR);
-  }
-
-  const foxBody = createBox(0.66, 0.56, 0.54, matGrayCnc);
-  foxBody.position.set(0, standH + 0.28, 0);
-  foxGroup.add(foxBody);
+  const tornosDtLogoTex = createLabelTexture(['TORNOS +', 'Swiss DT 13 5'], {
+    bg: '#191d22',
+    color: '#f8fafc',
+    subColor: '#ef4444',
+    align: 'left',
+  });
 
   const foxLabelTex = createLabelTexture(['Losma', 'FOX HE 1000e'], {
     bg: '#dbe0e5',
@@ -482,91 +361,252 @@ export function buildAdjacentCncRoom(sharedMaterials) {
     subColor: '#b91c1c',
     align: 'center',
   });
-  const foxLabel = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.46, 0.16),
-    new THREE.MeshBasicMaterial({ map: foxLabelTex })
-  );
-  foxLabel.position.set(-0.02, standH + 0.4, 0.275);
-  foxGroup.add(foxLabel);
 
-  const swPlate = createBox(0.075, 0.075, 0.018, matWarnYellow, false, false);
-  swPlate.position.set(0.24, standH + 0.16, 0.275);
-  const swKnob = createBox(0.022, 0.052, 0.032, matRed, false, false);
-  swKnob.position.set(0.24, standH + 0.16, 0.288);
-  foxGroup.add(swPlate, swKnob);
+  function buildTornosUnit({ isSecondUnit = false, withBlueCart = false, withDrum = false } = {}) {
+    const unit = new THREE.Group();
 
-  machineGroup.add(foxGroup);
+    // --- A. TORNOS Main Enclosure (Left side of unit) ---
+    const blackBase = createBox(1.38, 1.04, 1.18, matBlackCnc);
+    blackBase.position.set(-0.68, 0.52, 0);
+    unit.add(blackBase);
 
-  // --- E. Full-Length Automatic Bar Feeder (matching photo 3: long top beam + right pedestal + blue cart) ---
-  const feederGroup = new THREE.Group();
-  feederGroup.position.set(2.58, 0, -0.32);
+    const upperMat = isSecondUnit ? matGrayCnc : matBlackCnc;
+    const blackUpper = createBox(1.16, 0.86, 1.08, upperMat);
+    blackUpper.position.set(-0.76, 1.44, 0.02);
+    unit.add(blackUpper);
 
-  // Long horizontal light-gray feeder cover & dark steel beam (2.75 m long in local machine scale)
-  const feederBeam = createBox(2.75, 0.18, 0.44, matBlackCnc);
-  feederBeam.position.set(0, 1.06, 0);
-  const feederCover = createBox(2.8, 0.26, 0.48, matGrayCnc);
-  feederCover.position.set(0, 1.28, 0);
-  // Two sturdy dark support pedestals (left-mid & far-right) with base feet
-  for (const px of [-0.95, 0.92]) {
-    const ped = createBox(0.26, 0.96, 0.38, matBlackCnc);
-    ped.position.set(px, 0.48, 0);
-    const pedFoot = createBox(0.42, 0.06, 0.58, matDarkTrim);
-    pedFoot.position.set(px, 0.03, 0);
-    feederGroup.add(ped, pedFoot);
+    const viewWin = createBox(0.72, 0.46, 0.03, chamberMat, false, false);
+    viewWin.position.set(-0.76, 1.47, 0.56);
+    unit.add(viewWin);
+
+    const logoPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.5, 0.16),
+      new THREE.MeshBasicMaterial({ map: isSecondUnit ? tornosDtLogoTex : tornosLogoTex })
+    );
+    logoPlane.position.set(-1.02, isSecondUnit ? 0.88 : 1.77, 0.595);
+    unit.add(logoPlane);
+
+    for (const dx of [-0.95, -0.42]) {
+      const latch = createBox(0.03, 0.09, 0.025, matAlumProfile, false, false);
+      latch.position.set(dx, 0.46, 0.595);
+      unit.add(latch);
+    }
+
+    // --- B. TORNOS Tall Light-Gray Control Cabinet ---
+    const grayCabinet = createBox(1.06, 2.04, 1.16, matGrayCnc);
+    grayCabinet.position.set(0.52, 1.02, -0.02);
+    unit.add(grayCabinet);
+
+    const doorSeam = createBox(0.012, 1.9, 0.012, matDarkTrim, false, false);
+    doorSeam.position.set(0.24, 1.0, 0.562);
+    unit.add(doorSeam);
+
+    for (const vy of [1.46, 1.24]) {
+      const vent = createBox(0.18, 0.16, 0.02, matWhiteAlum, false, true);
+      vent.position.set(0.84, vy, 0.565);
+      unit.add(vent);
+    }
+
+    const warnSticker = new THREE.Mesh(new THREE.CircleGeometry(0.032, 3), matWarnYellow);
+    warnSticker.rotation.z = Math.PI / 2;
+    warnSticker.position.set(0.95, 1.62, 0.568);
+    unit.add(warnSticker);
+
+    // 3-Color LED Signal Tower Stack Light
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 12), matAlumProfile);
+    pole.position.set(0.64, 2.15, 0.2);
+    unit.add(pole);
+
+    const stackColors = [
+      { y: 2.3, color: 0x22c55e, emissive: 0x16a34a },
+      { y: 2.36, color: 0xf59e0b, emissive: 0xd97706 },
+      { y: 2.42, color: 0xef4444, emissive: 0xb91c1c },
+    ];
+    for (const s of stackColors) {
+      const seg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.055, 16),
+        new THREE.MeshStandardMaterial({
+          color: s.color,
+          emissive: s.emissive,
+          emissiveIntensity: 0.75,
+          roughness: 0.25,
+        })
+      );
+      seg.position.set(0.64, s.y, 0.2);
+      unit.add(seg);
+    }
+
+    // --- C. Curved Ribbed Corrugated Exhaust Duct ---
+    const ductCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.34, 1.88, 0.04),
+      new THREE.Vector3(-0.34, 2.22, 0.04),
+      new THREE.Vector3(-0.08, 2.3, 0.02),
+      new THREE.Vector3(0.58, 2.28, -0.02),
+      new THREE.Vector3(1.12, 2.14, -0.02),
+      new THREE.Vector3(1.36, 1.68, 0.06),
+    ]);
+    const ductTube = new THREE.Mesh(new THREE.TubeGeometry(ductCurve, 36, 0.11, 16, false), matDuct);
+    ductTube.castShadow = true;
+    unit.add(ductTube);
+
+    const ribGeo = new THREE.TorusGeometry(0.113, 0.011, 8, 18);
+    const upVec = new THREE.Vector3(0, 0, 1);
+    for (let i = 1; i < 24; i++) {
+      const t = i / 24;
+      const pt = ductCurve.getPoint(t);
+      const tangent = ductCurve.getTangent(t).normalize();
+      const rib = new THREE.Mesh(ribGeo, matDarkTrim);
+      rib.position.copy(pt);
+      rib.quaternion.setFromUnitVectors(upVec, tangent);
+      unit.add(rib);
+    }
+
+    // --- D. Losma FOX HE 1000e Mist Collector on Extruded Aluminum Stand ---
+    const foxGroup = new THREE.Group();
+    foxGroup.position.set(1.52, 0, 0.22);
+
+    const standH = 1.18;
+    const standW = 0.58;
+    const standD = 0.54;
+    for (const [lx, lz] of [
+      [-standW / 2, -standD / 2],
+      [standW / 2, -standD / 2],
+      [-standW / 2, standD / 2],
+      [standW / 2, standD / 2],
+    ]) {
+      const leg = createBox(0.036, standH, 0.036, matAlumProfile);
+      leg.position.set(lx, standH / 2, lz);
+      const foot = createBox(0.07, 0.018, 0.07, matDarkTrim, false, true);
+      foot.position.set(lx, 0.009, lz);
+      foxGroup.add(leg, foot);
+    }
+    for (const hy of [0.14, standH - 0.02]) {
+      const barF = createBox(standW, 0.034, 0.034, matAlumProfile);
+      barF.position.set(0, hy, standD / 2);
+      const barB = createBox(standW, 0.034, 0.034, matAlumProfile);
+      barB.position.set(0, hy, -standD / 2);
+      const barL = createBox(0.034, 0.034, standD, matAlumProfile);
+      barL.position.set(-standW / 2, hy, 0);
+      const barR = createBox(0.034, 0.034, standD, matAlumProfile);
+      barR.position.set(standW / 2, hy, 0);
+      foxGroup.add(barF, barB, barL, barR);
+    }
+
+    const foxBody = createBox(0.66, 0.56, 0.54, matGrayCnc);
+    foxBody.position.set(0, standH + 0.28, 0);
+    foxGroup.add(foxBody);
+
+    const foxLabel = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.16),
+      new THREE.MeshBasicMaterial({ map: foxLabelTex })
+    );
+    foxLabel.position.set(-0.02, standH + 0.4, 0.275);
+    foxGroup.add(foxLabel);
+
+    const swPlate = createBox(0.075, 0.075, 0.018, matWarnYellow, false, false);
+    swPlate.position.set(0.24, standH + 0.16, 0.275);
+    const swKnob = createBox(0.022, 0.052, 0.032, matRed, false, false);
+    swKnob.position.set(0.24, standH + 0.16, 0.288);
+    foxGroup.add(swPlate, swKnob);
+
+    unit.add(foxGroup);
+
+    // --- E. EXTRA-LONG Automatic Bar Feeder (spanning full length of CNC room like photos 1, 3, 4!) ---
+    const feederL = 7.4; // ~5.18 m in world meters at 0.70 scale -> stretches nearly full room width!
+    const feederGroup = new THREE.Group();
+    feederGroup.position.set(1.05 + feederL / 2, 0, -0.24);
+
+    // Sleek dark steel beam & long white/light-gray top cover
+    const feederBeam = createBox(feederL, 0.19, 0.42, matBlackCnc);
+    feederBeam.position.set(0, 1.04, 0);
+    const feederCover = createBox(feederL + 0.06, 0.24, 0.46, matGrayCnc);
+    feederCover.position.set(0, 1.25, 0);
+
+    // Under-slung dark cabinet box (matching photo 1 & 4)
+    const underBox = createBox(feederL * 0.46, 0.48, 0.34, matDarkTrim);
+    underBox.position.set(-feederL * 0.12, 0.72, 0);
+
+    // Two heavy-duty steel floor pedestals near left-mid & far-right end (matching photo 1 & 4)
+    for (const px of [-feederL * 0.36, feederL * 0.34]) {
+      const ped = createBox(0.26, 0.96, 0.38, matBlackCnc);
+      ped.position.set(px, 0.48, 0);
+      const pedFoot = createBox(0.46, 0.06, 0.62, matDarkTrim);
+      pedFoot.position.set(px, 0.03, 0);
+      feederGroup.add(ped, pedFoot);
+    }
+
+    // Coiled red air hose draped along underside of long bar feeder
+    const hoseCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-feederL * 0.35, 0.94, 0.22),
+      new THREE.Vector3(-feederL * 0.12, 0.74, 0.24),
+      new THREE.Vector3(feederL * 0.12, 0.78, 0.24),
+      new THREE.Vector3(feederL * 0.33, 0.94, 0.22),
+    ]);
+    const hoseTube = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 28, 0.016, 8, false), matOrange);
+    feederGroup.add(feederBeam, feederCover, underBox, hoseTube);
+
+    if (withBlueCart) {
+      const blueCart = new THREE.Group();
+      blueCart.position.set(feederL * 0.42, 0, 0.56);
+      for (const sy of [0.16, 0.44, 0.72]) {
+        const shelf = createBox(0.56, 0.035, 0.42, matCartBlue);
+        shelf.position.y = sy;
+        blueCart.add(shelf);
+      }
+      for (const [lx, lz] of [
+        [-0.26, -0.19],
+        [0.26, -0.19],
+        [-0.26, 0.19],
+        [0.26, 0.19],
+      ]) {
+        const post = createBox(0.026, 0.74, 0.026, matCartBlue);
+        post.position.set(lx, 0.39, lz);
+        blueCart.add(post);
+      }
+      feederGroup.add(blueCart);
+    }
+
+    unit.add(feederGroup);
+
+    // --- F. Floor Drip Tray & Optional Drum ---
+    const dripTray = createBox(0.68, 0.024, 0.88, matDrum, false, true);
+    dripTray.position.set(-1.68, 0.012, 0.08);
+    unit.add(dripTray);
+
+    if (withDrum) {
+      const clothMat = createBox(0.76, 0.012, 0.68, matMatCloth, false, true);
+      clothMat.position.set(-1.42, 0.006, 0.72);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.68, 22), matDrum);
+      drum.position.set(-1.38, 0.35, 0.66);
+      drum.castShadow = true;
+      const drumLid = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.04, 22), matDrum);
+      drumLid.position.set(-1.38, 0.7, 0.66);
+      unit.add(clothMat, drum, drumLid);
+    }
+
+    return unit;
   }
-  // Red/orange coiled air hose underneath bar feeder (matching photo 3)
-  const matOrange = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
-  const hoseCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.9, 0.96, 0.22),
-    new THREE.Vector3(-0.3, 0.78, 0.24),
-    new THREE.Vector3(0.3, 0.82, 0.24),
-    new THREE.Vector3(0.85, 0.96, 0.22),
-  ]);
-  const hoseTube = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 24, 0.016, 8, false), matOrange);
-  feederGroup.add(feederBeam, feederCover, hoseTube);
 
-  // Small blue 3-tier rolling tool cart beside the right pedestal (matching photo 3)
-  const matCartBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45, metalness: 0.3 });
-  const blueCart = new THREE.Group();
-  blueCart.position.set(1.42, 0, -0.05);
-  for (const sy of [0.16, 0.44, 0.72]) {
-    const shelf = createBox(0.46, 0.035, 0.36, matCartBlue);
-    shelf.position.y = sy;
-    blueCart.add(shelf);
-  }
-  for (const [lx, lz] of [
-    [-0.21, -0.16],
-    [0.21, -0.16],
-    [-0.21, 0.16],
-    [0.21, 0.16],
-  ]) {
-    const post = createBox(0.025, 0.74, 0.025, matCartBlue);
-    post.position.set(lx, 0.39, lz);
-    blueCart.add(post);
-  }
-  feederGroup.add(blueCart);
+  // Machine #1 (Front row near 230 cm window: TORNOS on left, long Bar Feeder extending almost full room width)
+  const machine1 = buildTornosUnit({ isSecondUnit: false, withBlueCart: true, withDrum: true });
+  machine1.name = 'tornosMachine1';
+  machine1.scale.setScalar(0.7);
+  machine1.position.set(-0.25, 0, zFront - 1.55); // z = -6.01
+  group.add(machine1);
 
-  machineGroup.add(feederGroup);
+  // Machine #2 (Back row rotated 180° facing Machine #1 across the 1.33 m green center aisle:
+  // TORNOS Swiss DT 13 5 on the right wall, long Bar Feeder extending far left — matching real photos 3 & 4!)
+  const machine2 = buildTornosUnit({ isSecondUnit: true, withBlueCart: false, withDrum: false });
+  machine2.name = 'tornosMachine2';
+  machine2.scale.setScalar(0.7);
+  machine2.rotation.y = Math.PI;
+  machine2.position.set(5.35, 0, zFront - 3.72); // z = -8.18
+  group.add(machine2);
 
-  // --- F. Black Oil/Chip Drum + Drip Tray + Cloth Mat (Front-Left of TORNOS) ---
-  const matDrum = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.45, metalness: 0.15 });
-  const matMatCloth = new THREE.MeshStandardMaterial({ color: 0x646b73, roughness: 0.95 });
-
-  const clothMat = createBox(0.76, 0.012, 0.68, matMatCloth, false, true);
-  clothMat.position.set(-1.42, 0.006, 0.72);
-  const dripTray = createBox(0.54, 0.03, 0.66, matDrum, false, true);
-  dripTray.position.set(-1.62, 0.015, 0.48);
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.68, 22), matDrum);
-  drum.position.set(-1.38, 0.35, 0.66);
-  drum.castShadow = true;
-  const drumLid = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.04, 22), matDrum);
-  drumLid.position.set(-1.38, 0.7, 0.66);
-  machineGroup.add(clothMat, dripTray, drum, drumLid);
-
-  // --- G. Red Parts-Washer Rolling Cart beside Left of TORNOS (matching photo 3) ---
+  // --- G. Red Parts-Washer Rolling Cart parked against the left CNC wall (matching photos 1, 3, 4) ---
   const matCartRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4, metalness: 0.25 });
   const cartGroup = new THREE.Group();
-  cartGroup.position.set(-1.92, 0, -0.15);
+  cartGroup.position.set(xLeft + 0.42, 0, zFront - 2.65);
 
   const cartTub = createBox(0.56, 0.24, 0.72, matCartRed);
   cartTub.position.y = 0.82;
@@ -592,9 +632,7 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   paperRoll.rotation.x = Math.PI / 2;
   paperRoll.position.set(0, 0.38, 0);
   cartGroup.add(cartTub, cartShelf, paperRoll);
-  machineGroup.add(cartGroup);
-
-  group.add(machineGroup);
+  group.add(cartGroup);
 
   // Vertical blue compressed air pipe on CNC left wall
   const matBluePipe = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.38, metalness: 0.2 });
