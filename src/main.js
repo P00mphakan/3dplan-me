@@ -363,6 +363,22 @@ const exItemCount = document.getElementById('ex-item-count');
 const exItemsList = document.getElementById('ex-items-list');
 const exVerNameInput = document.getElementById('ex-ver-name');
 const exVersionsList = document.getElementById('ex-versions-list');
+const btnLockAll = document.getElementById('btn-lock-all');
+const btnLockAllLabel = document.getElementById('btn-lock-all-label');
+const btnExLockToggle = document.getElementById('btn-ex-lock-toggle');
+const exLockStatus = document.getElementById('ex-lock-status');
+const exLockSub = document.getElementById('ex-lock-sub');
+const btnExLockItem = document.getElementById('btn-ex-lock-item');
+const btnExLockItemLabel = document.getElementById('btn-ex-lock-item-label');
+
+function setLockIcons(btnEl, locked) {
+  const openSvg = btnEl.querySelector('.icon-unlocked');
+  const closedSvg = btnEl.querySelector('.icon-locked');
+  if (openSvg) openSvg.hidden = locked;
+  if (closedSvg) closedSvg.hidden = !locked;
+  btnEl.classList.toggle('is-locked', locked);
+  btnEl.setAttribute('aria-pressed', String(locked));
+}
 
 const exhibition = createExhibitionManager({
   scene,
@@ -375,6 +391,22 @@ const exhibition = createExhibitionManager({
 function renderExhibitionUI(summary) {
   exItemCount.textContent = String(summary.items.length);
 
+  // Sync Global Lock UI (Top HUD button + Exhibition Drawer banner)
+  const gLocked = Boolean(summary.globalLocked);
+  setLockIcons(btnLockAll, gLocked);
+  btnLockAllLabel.textContent = gLocked ? 'ล็อกแล้ว' : 'ปลดล็อก';
+  btnLockAll.title = gLocked
+    ? 'ปลดล็อกชิ้นงานทั้งหมดเพื่อให้ลากปรับตำแหน่งได้'
+    : 'ล็อกชิ้นงานทั้งหมด (ป้องกันเมาส์โดนตอนหมุนมุมมอง)';
+
+  setLockIcons(btnExLockToggle, gLocked);
+  exLockStatus.textContent = gLocked
+    ? 'สถานะ: ล็อกชิ้นงานทั้งหมดแล้ว'
+    : 'สถานะ: ปลดล็อก (ลากขยับชิ้นงานได้)';
+  exLockSub.textContent = gLocked
+    ? 'หมุนดูห้องได้อย่างอิสระ เมาส์จะไม่เลื่อนโดนชิ้นงาน · คลิกเพื่อปลดล็อก'
+    : 'คลิกเพื่อล็อกทั้งหมด ป้องกันเมาส์เลื่อนโดนตอนหมุนห้อง';
+
   // Selected item inspector
   if (summary.selected) {
     exSelectedBox.hidden = false;
@@ -384,6 +416,11 @@ function renderExhibitionUI(summary) {
     exSelCoords.textContent = `X: ${cmX} · Z: ${cmZ} ซม.`;
     exRotSlider.value = String(summary.selected.rotDeg);
     exRotVal.textContent = `${summary.selected.rotDeg}°`;
+
+    const itemLocked = Boolean(summary.selected.locked) || gLocked;
+    exSelectedBox.classList.toggle('is-item-locked', itemLocked);
+    setLockIcons(btnExLockItem, Boolean(summary.selected.locked));
+    btnExLockItemLabel.textContent = summary.selected.locked ? 'ปลดล็อกชิ้นนี้' : 'ล็อกชิ้นนี้';
   } else {
     exSelectedBox.hidden = true;
   }
@@ -399,8 +436,13 @@ function renderExhibitionUI(summary) {
     for (const it of summary.items) {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = `ex-item-chip${summary.selected?.id === it.id ? ' is-selected' : ''}`;
-      chip.textContent = it.label;
+      chip.className = `ex-item-chip${summary.selected?.id === it.id ? ' is-selected' : ''}${it.locked ? ' is-locked-chip' : ''}`;
+      if (it.locked) {
+        chip.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span></span>`;
+        chip.querySelector('span').textContent = it.label;
+      } else {
+        chip.textContent = it.label;
+      }
       chip.addEventListener('click', () => exhibition.selectItem(it.id));
       exItemsList.appendChild(chip);
     }
@@ -517,6 +559,18 @@ document.getElementById('btn-ex-del').addEventListener('click', () => {
 document.getElementById('btn-ex-save-ver').addEventListener('click', () => {
   exhibition.saveVersion(exVerNameInput.value);
   exVerNameInput.value = '';
+});
+
+btnLockAll.addEventListener('click', () => {
+  exhibition.toggleGlobalLocked();
+});
+
+btnExLockToggle.addEventListener('click', () => {
+  exhibition.toggleGlobalLocked();
+});
+
+btnExLockItem.addEventListener('click', () => {
+  exhibition.toggleSelectedLocked();
 });
 
 // Delete selected exhibition item with Delete/Backspace when not typing in an input

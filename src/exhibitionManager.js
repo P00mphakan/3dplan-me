@@ -831,8 +831,9 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   });
 
   let nextId = 1;
-  const items = new Map(); // id -> { id, type, label, group, ring, rotDeg }
+  const items = new Map(); // id -> { id, type, label, group, ring, rotDeg, locked }
   let selectedId = null;
+  let globalLocked = false;
 
   function notify() {
     if (typeof onChange === 'function') {
@@ -897,6 +898,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       group: wrapper,
       ring,
       rotDeg: ((rotDeg % 360) + 360) % 360,
+      locked: Boolean(opts.locked),
     };
     items.set(id, record);
 
@@ -920,9 +922,39 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     return selectedId ? items.get(selectedId) || null : null;
   }
 
-  function setSelectedRotation(deg) {
+  function setGlobalLocked(locked) {
+    globalLocked = Boolean(locked);
+    if (globalLocked) {
+      isDragging = false;
+      activePointerId = null;
+      controls.enabled = true;
+      domEl.style.cursor = '';
+      // Clear visual selection outline so orbiting view stays completely clean
+      selectItem(null);
+      return;
+    }
+    notify();
+  }
+
+  function isGlobalLocked() {
+    return globalLocked;
+  }
+
+  function toggleGlobalLocked() {
+    setGlobalLocked(!globalLocked);
+    return globalLocked;
+  }
+
+  function toggleSelectedLocked() {
     const rec = getSelected();
     if (!rec) return;
+    rec.locked = !rec.locked;
+    notify();
+  }
+
+  function setSelectedRotation(deg) {
+    const rec = getSelected();
+    if (!rec || rec.locked || globalLocked) return;
     const norm = ((Math.round(deg) % 360) + 360) % 360;
     rec.rotDeg = norm;
     rec.group.rotation.y = THREE.MathUtils.degToRad(norm);
@@ -931,13 +963,13 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   function rotateSelectedBy(deltaDeg) {
     const rec = getSelected();
-    if (!rec) return;
+    if (!rec || rec.locked || globalLocked) return;
     setSelectedRotation(rec.rotDeg + deltaDeg);
   }
 
   function moveSelectedTo(x, z) {
     const rec = getSelected();
-    if (!rec) return;
+    if (!rec || rec.locked || globalLocked) return;
     const c = clampPosition(x, z);
     rec.group.position.x = c.x;
     rec.group.position.z = c.z;
@@ -946,7 +978,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   function nudgeSelected(dx, dz) {
     const rec = getSelected();
-    if (!rec) return;
+    if (!rec || rec.locked || globalLocked) return;
     moveSelectedTo(rec.group.position.x + dx, rec.group.position.z + dz);
   }
 
@@ -973,7 +1005,9 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   }
 
   function deleteSelected() {
-    if (selectedId) deleteItem(selectedId);
+    const rec = getSelected();
+    if (!rec || rec.locked || globalLocked) return;
+    deleteItem(rec.id);
   }
 
   function clearAll() {
@@ -991,6 +1025,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       x: Number(rec.group.position.x.toFixed(3)),
       z: Number(rec.group.position.z.toFixed(3)),
       rotDeg: rec.rotDeg,
+      locked: Boolean(rec.locked),
     }));
   }
 
@@ -1001,6 +1036,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
         x: entry.x,
         z: entry.z,
         rotDeg: entry.rotDeg,
+        locked: Boolean(entry.locked),
         select: false,
       });
     }
@@ -1109,6 +1145,8 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   domEl.addEventListener(
     'pointerdown',
     (e) => {
+      // When globally locked, pass 100% of mouse/touch events straight to OrbitControls
+      if (globalLocked) return;
       // Only left mouse button or single primary touch
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (!e.isPrimary) {
@@ -1123,8 +1161,11 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       pointerDownPos = { x: e.clientX, y: e.clientY };
       const hit = hitTestExhibition(e);
       if (hit) {
-        selectItem(hit.id);
         const rec = items.get(hit.id);
+        // Individual locked item: let camera orbit freely without grabbing it
+        if (rec?.locked) return;
+
+        selectItem(hit.id);
         if (rec && raycaster.ray.intersectPlane(floorPlane, hitPoint)) {
           dragOffset.set(
             rec.group.position.x - hitPoint.x,
@@ -1182,6 +1223,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   function getSummary() {
     const sel = getSelected();
     return {
+      globalLocked,
       items: Array.from(items.values()).map((r) => ({
         id: r.id,
         type: r.type,
@@ -1189,6 +1231,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
         x: r.group.position.x,
         z: r.group.position.z,
         rotDeg: r.rotDeg,
+        locked: r.locked,
       })),
       selected: sel
         ? {
@@ -1198,6 +1241,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
             x: sel.group.position.x,
             z: sel.group.position.z,
             rotDeg: sel.rotDeg,
+            locked: sel.locked,
           }
         : null,
       versions: getSavedVersions(),
@@ -1208,6 +1252,10 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     addItem,
     selectItem,
     getSelected,
+    setGlobalLocked,
+    isGlobalLocked,
+    toggleGlobalLocked,
+    toggleSelectedLocked,
     setSelectedRotation,
     rotateSelectedBy,
     moveSelectedTo,
