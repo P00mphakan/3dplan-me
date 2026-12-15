@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#eef1f5" />
+    <title>3D Room Perspective Viewer — ห้องประชุม 8.6 × 5.4 × 3.0 ม.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="viewport-shell" aria-label="มุมมองห้อง 3 มิติแบบโต้ตอบ">
+      <div id="canvas-host" class="canvas-host" role="application" aria-label="แบบจำลองห้อง 3 มิติ ลากเพื่อหมุนและซูมดูได้ทุกด้าน"></div>
+
+      <!-- Top Header Overlay -->
+      <header class="hud-top">
+        <div class="brand-card">
+          <div class="brand-dot" aria-hidden="true"></div>
+          <div class="brand-text">
+            <h1>3D Room Perspective</h1>
+            <p class="subtitle">ยาว 860 ซม. (660 + 200) · กว้าง 540 ซม. · สูง 300 ซม.</p>
+          </div>
+        </div>
+
+        <div class="hud-top-actions">
+          <button
+            id="btn-info"
+            type="button"
+            class="icon-pill"
+            aria-label="ดูรายละเอียดขนาดห้อง"
+            aria-expanded="false"
+            aria-controls="specs-popover"
+            title="รายละเอียดขนาดห้อง"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span class="btn-label">ขนาดห้อง</span>
+          </button>
+
+          <button
+            id="btn-controls-toggle"
+            type="button"
+            class="icon-pill"
+            aria-label="เปิดหรือซ่อนแผงควบคุม"
+            aria-expanded="false"
+            aria-controls="controls-drawer"
+            title="ตั้งค่ามุมมอง"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14" />
+              <line x1="4" y1="10" x2="4" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12" y2="3" />
+              <line x1="20" y1="21" x2="20" y2="16" />
+              <line x1="20" y1="12" x2="20" y2="3" />
+              <line x1="1" y1="14" x2="7" y2="14" />
+              <line x1="9" y1="8" x2="15" y2="8" />
+              <line x1="17" y1="16" x2="23" y2="16" />
+            </svg>
+            <span class="btn-label">ตัวเลือก</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Room Specs Panel -->
+      <aside id="specs-popover" class="floating-panel specs-panel" hidden aria-label="ข้อมูลขนาดและรายละเอียดห้อง">
+        <div class="panel-header">
+          <h2>สเปกห้อง (ตามแบบวัดจริง)</h2>
+          <button type="button" class="close-btn" data-close-panel="specs-popover" aria-label="ปิดหน้าต่างสเปกห้อง">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <dl class="specs-list">
+          <div class="spec-row">
+            <dt>ความสูงเพดาน</dt>
+            <dd>300 ซม. (3.00 ม.)</dd>
+          </div>
+          <div class="spec-row">
+            <dt>ฝั่งซ้าย (ฝั่งปิด + เสา)</dt>
+            <dd>660 ซม. + ช่องกระจก 2 บาน</dd>
+          </div>
+          <div class="spec-row">
+            <dt>ผนังต่อด้านติดนอกอาคาร</dt>
+            <dd>+200 ซม. (2.00 ม.) รวมยาว 860 ซม.</dd>
+          </div>
+          <div class="spec-row">
+            <dt>เสามุมห้อง</dt>
+            <dd>40 × 29 ซม.</dd>
+          </div>
+          <div class="spec-row">
+            <dt>ด้านชิดในอาคาร (หลังกระจก 230 ซม.)</dt>
+            <dd>ช่องกระจก 230×120 ซม. มองทะลุเห็นห้องเครื่อง TORNOS + FOX HE 1000e (พื้นอีพ็อกซี่เขียว)</dd>
+          </div>
+          <div class="spec-row">
+            <dt>ฝั่งขวา (ติดนอกอาคาร)</dt>
+            <dd>ผนังกระจกเต็มความสูง 3 บาน + ประตูบานเลื่อนทางเข้า</dd>
+          </div>
+          <div class="spec-row">
+            <dt>พื้นและฝ้าเพดาน</dt>
+            <dd>กระเบื้องเทาอ่อน 60×60 ซม. · ไฟดาวน์ไลท์ + ช่องแอร์เส้นยาว</dd>
+          </div>
+        </dl>
+      </aside>
+
+      <!-- Interactive Options Panel -->
+      <aside id="controls-drawer" class="floating-panel controls-panel" hidden aria-label="ตัวเลือกการแสดงผล 3 มิติ">
+        <div class="panel-header">
+          <h2>ตัวเลือกการแสดงผล</h2>
+          <button type="button" class="close-btn" data-close-panel="controls-drawer" aria-label="ปิดแผงตัวเลือก">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-cutaway" checked />
+            <span class="toggle-meta">
+              <strong>ตัดผนังบังตาอัตโนมัติ</strong>
+              <small>ซ่อนผนังด้านใกล้กล้องเมื่อหมุนดูรอบห้อง</small>
+            </span>
+          </label>
+
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-dimensions" checked />
+            <span class="toggle-meta">
+              <strong>แสดงเส้นบอกระยะ (ซม.)</strong>
+              <small>660 ซม., +200 ซม., 230 ซม., สูง 300 ซม.</small>
+            </span>
+          </label>
+
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-furniture" />
+            <span class="toggle-meta">
+              <strong>จัดวางโต๊ะประชุมตัวอย่าง</strong>
+              <small>สลับดูระหว่างห้องเปล่า / วางชุดโต๊ะประชุม</small>
+            </span>
+          </label>
+
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-door" />
+            <span class="toggle-meta">
+              <strong>เปิดประตูทางเข้าบานเลื่อน</strong>
+              <small>เลื่อนบานกระจกทางเข้าฝั่งขวา</small>
+            </span>
+          </label>
+
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-cnc" checked />
+            <span class="toggle-meta">
+              <strong>ห้องเครื่อง TORNOS + FOX HE 1000e</strong>
+              <small>ห้องพื้นเขียวหลังกระจก 230 ซม.</small>
+            </span>
+          </label>
+
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-ceiling" checked />
+            <span class="toggle-meta">
+              <strong>แสดงฝ้าเพดานเมื่อดูภายใน</strong>
+              <small>ไฟดาวน์ไลท์ + ช่องแอร์ Linear Slot</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="lighting-bar" role="group" aria-label="โหมดแสงสว่าง">
+          <button type="button" class="mode-btn is-active" data-light="day">แสงกลางวัน</button>
+          <button type="button" class="mode-btn" data-light="evening">แสงในห้อง (เย็น)</button>
+        </div>
+      </aside>
+
+      <!-- Gesture Hint (auto hides on first interaction) -->
+      <div id="gesture-hint" class="gesture-hint" aria-live="polite">
+        <span class="hint-desktop">ลากเมาส์เพื่อหมุน 360° · คลิกขวาเลื่อนฉาก · สโครลซูม</span>
+        <span class="hint-touch">ลาก 1 นิ้วหมุน 360° · จีบ 2 นิ้วซูม · ลาก 2 นิ้วเลื่อนฉาก</span>
+      </div>
+
+      <!-- Bottom Camera Presets Dock -->
+      <nav class="camera-dock" aria-label="เลือกมุมกล้องด่วน">
+        <div class="camera-strip">
+          <button type="button" class="cam-btn is-active" data-cam="cutaway">มุมมองรวม 3D</button>
+          <button type="button" class="cam-btn" data-cam="interior">ภายในห้อง</button>
+          <button type="button" class="cam-btn" data-cam="tornos">มองทะลุ 230 (TORNOS)</button>
+          <button type="button" class="cam-btn" data-cam="left">ฝั่งซ้าย 660 ซม.</button>
+          <button type="button" class="cam-btn" data-cam="back">ช่องกระจก 230 ซม.</button>
+          <button type="button" class="cam-btn" data-cam="right">ฝั่งกระจก+ประตู</button>
+          <button type="button" class="cam-btn" data-cam="exterior">ด้านนอกอาคาร</button>
+          <button type="button" class="cam-btn" data-cam="top">แปลนพื้น (Top)</button>
+        </div>
+      </nav>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
