@@ -638,58 +638,52 @@ function buildRollUpMesh(bannerMat, sharedMats) {
 }
 
 function buildWallBoard660Mesh(boardMat, sharedMats) {
-  // Long exhibition vinyl mounted on wooden frame for the 660 cm left wall
-  // Width: 6.40 m (fits cleanly along the 660 cm wall), Height: 2.40 m, raised slightly 0.12 m above skirting
-  const BW = 6.4;
-  const BH = 2.4;
-  const baseLift = 0.06;
+  // Fits snugly inside the exact 5.80 m clear space between the two 40x29 cm pillars
+  // on the 660 cm left wall (z = -3.90 to +1.90 -> 5.76 m wide, leaving 2 cm clearance per side)
+  // Height preserves the exact 650:240 (2.7083:1) artwork aspect ratio -> 2.13 m tall!
+  const BW = 5.76;
+  const BH = Number((BW / (650 / 240)).toFixed(3)); // 2.127 m
+  const baseLift = 0.14; // sits cleanly right above the 12 cm gray baseboard
   const g = new THREE.Group();
 
   // Front printed seamless vinyl face (facing +Z in local coords)
   const frontVinyl = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), boardMat);
-  frontVinyl.position.set(0, baseLift + BH / 2, 0.048);
+  frontVinyl.position.set(0, baseLift + BH / 2, 0.042);
   frontVinyl.castShadow = true;
   frontVinyl.receiveShadow = true;
   g.add(frontVinyl);
 
   // Backing board (thin plywood/vinyl wrap)
-  const backing = createBox(BW, BH, 0.024, sharedMats.matWood, true, true);
-  backing.position.set(0, baseLift + BH / 2, 0.032);
+  const backing = createBox(BW, BH, 0.02, sharedMats.matWood, true, true);
+  backing.position.set(0, baseLift + BH / 2, 0.028);
   g.add(backing);
 
-  // Rear Wooden Structural Frame ("โครงไม้") — visible from back & sides!
-  const studT = 0.048;
-  // Top & Bottom horizontal wood rails
+  // Rear Wooden Structural Frame ("โครงไม้") — compact 7 cm depth so it tucks cleanly inside the 29 cm pillar recess!
+  const studT = 0.044;
   const topWood = createBox(BW, studT, studT, sharedMats.matWood);
-  topWood.position.set(0, baseLift + BH - studT / 2, 0);
+  topWood.position.set(0, baseLift + BH - studT / 2, -0.004);
   const midWood = createBox(BW, studT, studT, sharedMats.matWood);
-  midWood.position.set(0, baseLift + BH / 2, 0);
+  midWood.position.set(0, baseLift + BH / 2, -0.004);
   const botWood = createBox(BW, studT, studT, sharedMats.matWood);
-  botWood.position.set(0, baseLift + studT / 2, 0);
+  botWood.position.set(0, baseLift + studT / 2, -0.004);
   g.add(topWood, midWood, botWood);
 
-  // Vertical wooden studs every ~1.06 m + floor stabilizer timber feet
+  // Vertical wooden studs + compact base legs resting on floor
   const studCount = 7;
   for (let i = 0; i < studCount; i++) {
     const sx = -BW / 2 + studT / 2 + (i / (studCount - 1)) * (BW - studT);
-    const stud = createBox(studT, BH, studT, sharedMats.matWood);
-    stud.position.set(sx, baseLift + BH / 2, 0);
+    const stud = createBox(studT, BH + baseLift, studT, sharedMats.matWood);
+    stud.position.set(sx, (BH + baseLift) / 2, -0.004);
     g.add(stud);
 
-    // Stabilizer floor feet & rear angled wood struts on key posts
     if (i === 0 || i === 2 || i === 4 || i === 6) {
-      const foot = createBox(0.06, 0.045, 0.42, sharedMats.matWood);
-      foot.position.set(sx, 0.0225, -0.16);
+      const foot = createBox(0.055, 0.036, 0.14, sharedMats.matWood);
+      foot.position.set(sx, 0.018, 0.02);
       g.add(foot);
-
-      const brace = createBox(0.042, 0.95, 0.042, sharedMats.matWood);
-      brace.position.set(sx, 0.44, -0.18);
-      brace.rotation.x = 0.36;
-      g.add(brace);
     }
   }
 
-  return { group: g, footprint: { w: BW + 0.1, d: 0.46 } };
+  return { group: g, footprint: { w: BW + 0.04, d: 0.16 } };
 }
 
 function buildSelectionRing(w, d) {
@@ -841,15 +835,15 @@ export const ITEM_CATALOG = {
     defaultRotDeg: 0,
   },
   board_660: {
-    label: 'บอร์ดไวนิลโครงไม้ (650×240)',
+    label: 'บอร์ดไวนิลโครงไม้ (พอดีช่องเสา)',
     shortLabel: 'บอร์ดไวนิล 660',
-    defaultPos: { x: -2.26, z: -1.0 },
+    defaultPos: { x: -2.6, z: -1.0 },
     defaultRotDeg: 90,
   },
 };
 
 export const RECOMMENDED_PRESET = [
-  { type: 'board_660', x: -2.26, z: -1.0, rotDeg: 90 },
+  { type: 'board_660', x: -2.6, z: -1.0, rotDeg: 90 },
   { type: 'rollup_1', x: -1.45, z: -3.55, rotDeg: 18 },
   { type: 'rollup_2', x: 1.75, z: -3.55, rotDeg: -18 },
   { type: 'table_purple', x: -1.45, z: -1.9, rotDeg: 90 },
@@ -1051,7 +1045,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   function clampPosition(x, z) {
     return {
-      x: THREE.MathUtils.clamp(x, -2.55, 2.55),
+      x: THREE.MathUtils.clamp(x, -2.64, 2.55),
       z: THREE.MathUtils.clamp(z, -4.15, 4.15),
     };
   }

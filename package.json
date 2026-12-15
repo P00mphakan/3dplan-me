@@ -1,6 +1,6 @@
 {
   "name": "room-3d-viewer",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "main": "index.js",
   "type": "module",
   "scripts": {
