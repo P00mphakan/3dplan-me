@@ -698,7 +698,8 @@ function buildSelectionRing(w, d) {
     color: 0x7c3aed,
     transparent: true,
     opacity: 0.92,
-    depthTest: false,
+    depthTest: true,
+    side: THREE.DoubleSide,
   });
   const t = 0.04;
   const hw = w / 2 + 0.08;
