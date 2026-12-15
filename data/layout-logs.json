@@ -1,8 +1,144 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-15T13:50:00.000Z",
-  "versions": [],
+  "updatedAt": "2026-12-15T15:17:15.324Z",
+  "versions": [
+    {
+      "id": "ver_1797346841914",
+      "name": "pluk 01",
+      "createdAt": "2026-12-15T15:00:41.914Z",
+      "device": "Mac",
+      "items": [
+        {
+          "type": "rollup_1",
+          "x": 1.794,
+          "z": -3.916,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "rollup_2",
+          "x": -1.791,
+          "z": -3.977,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -1.471,
+          "z": -3.396,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": 0.052,
+          "z": -3.396,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": 1.573,
+          "z": -3.394,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -2.079,
+          "z": 1.04,
+          "rotDeg": 90,
+          "locked": false
+        },
+        {
+          "type": "board_660",
+          "x": -2.515,
+          "z": -1.398,
+          "rotDeg": 90,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -2.08,
+          "z": -0.451,
+          "rotDeg": 90,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -2.08,
+          "z": -1.96,
+          "rotDeg": 90,
+          "locked": false
+        }
+      ],
+      "artworks": {}
+    }
+  ],
   "logs": [
+    {
+      "id": "log_1797347835324",
+      "timestamp": "2026-12-15T15:17:15.324Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเวอร์ชัน \"pluk 01\""
+    },
+    {
+      "id": "log_1797347833415",
+      "timestamp": "2026-12-15T15:17:13.415Z",
+      "action": "preset",
+      "device": "Mac",
+      "summary": "วางชุดจัดนิทรรศการแนะนำ (5 ชิ้น)"
+    },
+    {
+      "id": "log_1797347832292",
+      "timestamp": "2026-12-15T15:17:12.292Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเป็น v1 — ห้องเปล่าดั้งเดิม"
+    },
+    {
+      "id": "log_1797347829609",
+      "timestamp": "2026-12-15T15:17:09.609Z",
+      "action": "preset",
+      "device": "Mac",
+      "summary": "วางชุดจัดนิทรรศการแนะนำ (5 ชิ้น)"
+    },
+    {
+      "id": "log_1797347826659",
+      "timestamp": "2026-12-15T15:17:06.659Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเป็น v1 — ห้องเปล่าดั้งเดิม"
+    },
+    {
+      "id": "log_1797347789794",
+      "timestamp": "2026-12-15T15:16:29.794Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเวอร์ชัน \"pluk 01\""
+    },
+    {
+      "id": "log_1797347518233",
+      "timestamp": "2026-12-15T15:11:58.233Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเวอร์ชัน \"pluk 01\""
+    },
+    {
+      "id": "log_1797347272908",
+      "timestamp": "2026-12-15T15:07:52.908Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเวอร์ชัน \"pluk 01\""
+    },
+    {
+      "id": "log_1797346841934",
+      "timestamp": "2026-12-15T15:00:41.934Z",
+      "action": "save_version",
+      "device": "Mac",
+      "summary": "บันทึก \"pluk 01\" (9 ชิ้น)"
+    },
     {
       "id": "log_init",
       "timestamp": "2026-12-15T13:50:00.000Z",
