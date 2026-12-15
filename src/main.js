@@ -435,23 +435,46 @@ function renderExhibitionUI(summary) {
     ? 'หมุนดูห้องได้อย่างอิสระ เมาส์จะไม่เลื่อนโดนชิ้นงาน · คลิกเพื่อปลดล็อก'
     : 'คลิกเพื่อล็อกทั้งหมด ป้องกันเมาส์เลื่อนโดนตอนหมุนห้อง';
 
+  // Sync Red Carpet tile active state (ปูแล้ว / ปูเต็มห้อง)
+  const carpetBtn = document.getElementById('tile-btn-carpet');
+  const carpetBadge = document.getElementById('carpet-state-badge');
+  if (carpetBtn) {
+    carpetBtn.classList.toggle('is-carpet-active', Boolean(summary.hasCarpet));
+  }
+  if (carpetBadge) {
+    carpetBadge.textContent = summary.hasCarpet ? 'ปูพรมแล้ว (คลิกเพื่อเอาออก)' : 'ปูเต็มห้อง';
+  }
+
   // Selected item inspector
   if (summary.selected) {
     exSelectedBox.hidden = false;
     exSelName.textContent = summary.selected.label;
-    const cmX = Math.round(summary.selected.x * 100);
-    const cmZ = Math.round(summary.selected.z * 100);
-    exSelCoords.textContent = `X: ${cmX} · Z: ${cmZ} ซม.`;
+    const isFixed = Boolean(summary.selected.fixed);
+    if (isFixed) {
+      exSelCoords.textContent = 'ปูเต็มพื้นห้องประชุม (ไม่ต้องปรับมุม)';
+    } else {
+      const cmX = Math.round(summary.selected.x * 100);
+      const cmZ = Math.round(summary.selected.z * 100);
+      exSelCoords.textContent = `X: ${cmX} · Z: ${cmZ} ซม.`;
+    }
     exRotSlider.value = String(summary.selected.rotDeg);
     exRotVal.textContent = `${summary.selected.rotDeg}°`;
 
+    const rotRow = exSelectedBox.querySelector('.ex-rot-row');
+    const nudgeRow = exSelectedBox.querySelector('.ex-nudge-row');
+    const dupBtn = document.getElementById('btn-ex-dup');
+    if (rotRow) rotRow.hidden = isFixed;
+    if (nudgeRow) nudgeRow.hidden = isFixed;
+    if (dupBtn) dupBtn.hidden = isFixed;
+    btnExLockItem.hidden = isFixed;
+
     const itemLocked = Boolean(summary.selected.locked) || gLocked;
     exSelectedBox.classList.toggle('is-item-locked', itemLocked);
-    exRotSlider.disabled = itemLocked;
+    exRotSlider.disabled = itemLocked || isFixed;
     exSelectedBox
       .querySelectorAll('[data-rot-delta], [data-rot-set], [data-nudge], #btn-ex-del')
       .forEach((el) => {
-        el.disabled = itemLocked;
+        el.disabled = isFixed ? el.id !== 'btn-ex-del' || gLocked : itemLocked;
       });
     setLockIcons(btnExLockItem, Boolean(summary.selected.locked));
     btnExLockItemLabel.textContent = summary.selected.locked ? 'ปลดล็อกชิ้นนี้' : 'ล็อกชิ้นนี้';
@@ -596,7 +619,12 @@ function renderExhibitionUI(summary) {
 // Add Item buttons
 document.querySelectorAll('[data-add-item]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    exhibition.addItem(btn.getAttribute('data-add-item'));
+    const type = btn.getAttribute('data-add-item');
+    if (type === 'carpet_red') {
+      exhibition.addItem('carpet_red', { toggleIfExists: true });
+    } else {
+      exhibition.addItem(type);
+    }
   });
 });
 

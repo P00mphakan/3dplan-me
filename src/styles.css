@@ -1396,3 +1396,52 @@ p {
   display: flex;
   gap: 0.4rem;
 }
+
+/* Full-Room Ceremonial Red Carpet 2x2 Tile */
+.ex-tile-carpet {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+}
+
+.mini-carpet-art {
+  width: 78%;
+  height: 66%;
+  border-radius: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    #c81c1c 0px,
+    #d62424 5px,
+    #b91818 9px
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 4px 10px rgba(127, 29, 29, 0.35);
+  position: relative;
+}
+
+.mini-carpet-trim {
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 3px;
+}
+
+.ex-tile-carpet-tag {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-start: 5px;
+  padding: 0.1rem 0.38rem;
+  border-radius: 6px;
+  background: rgba(127, 29, 29, 0.88);
+  color: #fef2f2;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.ex-tile-btn.is-carpet-active {
+  border-color: #dc2626;
+  background: #fef2f2;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.18);
+}
+
+.ex-tile-btn.is-carpet-active .ex-tile-plus {
+  background: #dc2626;
+}

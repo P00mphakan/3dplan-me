@@ -141,6 +141,45 @@ function createPurpleClothTexture() {
   return tex;
 }
 
+function createRedCarpetTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Rich royal ceremonial crimson carpet base (matching reference photo)
+  ctx.fillStyle = '#c81c1c';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle plush needle-punch / velvet felt grain
+  for (let y = 0; y < 512; y += 2) {
+    const shade = (y % 4 === 0) ? 'rgba(255, 255, 255, 0.035)' : 'rgba(0, 0, 0, 0.045)';
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, y, 512, 1);
+  }
+  for (let x = 0; x < 512; x += 3) {
+    const shade = (x % 6 === 0) ? 'rgba(255, 190, 190, 0.025)' : 'rgba(80, 0, 0, 0.035)';
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, 0, 1, 512);
+  }
+
+  // Soft broad nap variation so floor looks natural and tactile
+  const grad = ctx.createLinearGradient(0, 0, 512, 512);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+  grad.addColorStop(0.5, 'rgba(0, 0, 0, 0.0)');
+  grad.addColorStop(1, 'rgba(90, 0, 0, 0.06)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 10);
+  tex.anisotropy = 8;
+  return tex;
+}
+
 function createWoodGrainTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -686,6 +725,34 @@ function buildWallBoard660Mesh(boardMat, sharedMats) {
   return { group: g, footprint: { w: BW + 0.04, d: 0.16 } };
 }
 
+function buildRedCarpetMesh(sharedMats) {
+  // Full-floor ceremonial red carpet covering the Meeting Room interior (5.36 x 8.56 m)
+  // Sits cleanly at y = 0.008 m above the tiled floor, below all tables/roll-ups/boards.
+  const W = 5.36;
+  const L = 8.56;
+  const g = new THREE.Group();
+
+  const carpetMesh = createBox(W, 0.012, L, sharedMats.matRedCarpet, false, true);
+  carpetMesh.position.set(0, 0.006, 0);
+  g.add(carpetMesh);
+
+  // Subtle ceremonial white/cream edge border tape along the entrance & back edge (like reference photo)
+  const trimMat = sharedMats.matCarpetTrim;
+  const trimInset = 0.06;
+  const trimThick = 0.024;
+  const trimFront = createBox(W - trimInset * 2, 0.013, trimThick, trimMat, false, true);
+  trimFront.position.set(0, 0.0065, L / 2 - trimInset);
+  const trimBack = createBox(W - trimInset * 2, 0.013, trimThick, trimMat, false, true);
+  trimBack.position.set(0, 0.0065, -L / 2 + trimInset);
+  const trimLeft = createBox(trimThick, 0.013, L - trimInset * 2, trimMat, false, true);
+  trimLeft.position.set(-W / 2 + trimInset, 0.0065, 0);
+  const trimRight = createBox(trimThick, 0.013, L - trimInset * 2, trimMat, false, true);
+  trimRight.position.set(W / 2 - trimInset, 0.0065, 0);
+  g.add(trimFront, trimBack, trimLeft, trimRight);
+
+  return { group: g, footprint: { w: W, d: L } };
+}
+
 function buildSelectionRing(w, d) {
   const shape = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial({
@@ -840,6 +907,14 @@ export const ITEM_CATALOG = {
     defaultPos: { x: -2.6, z: -1.0 },
     defaultRotDeg: 90,
   },
+  carpet_red: {
+    label: 'พรมแดงเต็มห้องประชุม (540×860)',
+    shortLabel: 'พรมแดงเต็มห้อง',
+    defaultPos: { x: 0, z: 0 },
+    defaultRotDeg: 0,
+    fixed: true,
+    singleton: true,
+  },
 };
 
 export const RECOMMENDED_PRESET = [
@@ -857,9 +932,21 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   const clothTex = createPurpleClothTexture();
   const woodTex = createWoodGrainTexture();
+  const redCarpetTex = createRedCarpetTexture();
 
   const sharedMats = {
     matFormicaWhite: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 }),
+    matRedCarpet: new THREE.MeshStandardMaterial({
+      map: redCarpetTex,
+      color: 0xd92626,
+      roughness: 0.94,
+      metalness: 0.0,
+    }),
+    matCarpetTrim: new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.85,
+      metalness: 0.0,
+    }),
     matPurpleCloth: new THREE.MeshStandardMaterial({
       map: clothTex,
       roughness: 0.82,
@@ -1054,6 +1141,18 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     const def = ITEM_CATALOG[type];
     if (!def) return null;
 
+    // Singleton floor carpet: toggle/reuse so full-room carpets never double-stack
+    if (def.singleton) {
+      const existing = Array.from(items.values()).find((it) => it.type === type);
+      if (existing) {
+        if (opts.toggleIfExists) {
+          deleteItem(existing.id);
+          return null;
+        }
+        return existing;
+      }
+    }
+
     let built;
     if (type === 'table_purple') {
       built = buildPurpleTableMesh(sharedMats);
@@ -1063,6 +1162,8 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       built = buildRollUpMesh(graphicMats.rollup_2, sharedMats);
     } else if (type === 'board_660') {
       built = buildWallBoard660Mesh(graphicMats.board_660, sharedMats);
+    } else if (type === 'carpet_red') {
+      built = buildRedCarpetMesh(sharedMats);
     } else {
       return null;
     }
@@ -1074,37 +1175,42 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     wrapper.add(built.group);
 
     const ring = buildSelectionRing(built.footprint.w, built.footprint.d);
-    wrapper.add(ring);
+    if (!def.fixed) {
+      wrapper.add(ring);
+    }
 
     // Slight stagger if multiple items of the same type are added without explicit coordinates
     const sameCount = Array.from(items.values()).filter((it) => it.type === type).length;
-    const rawX = opts.x !== undefined ? opts.x : def.defaultPos.x + (sameCount % 3) * 0.42;
-    const rawZ = opts.z !== undefined ? opts.z : def.defaultPos.z + (sameCount % 3) * 0.42;
-    const clamped = clampPosition(rawX, rawZ);
-    const rotDeg = opts.rotDeg !== undefined ? opts.rotDeg : def.defaultRotDeg;
+    const rawX = def.fixed ? 0 : opts.x !== undefined ? opts.x : def.defaultPos.x + (sameCount % 3) * 0.42;
+    const rawZ = def.fixed ? 0 : opts.z !== undefined ? opts.z : def.defaultPos.z + (sameCount % 3) * 0.42;
+    const clamped = def.fixed ? { x: 0, z: 0 } : clampPosition(rawX, rawZ);
+    const rotDeg = def.fixed ? 0 : opts.rotDeg !== undefined ? opts.rotDeg : def.defaultRotDeg;
 
     wrapper.position.set(clamped.x, 0, clamped.z);
     wrapper.rotation.y = THREE.MathUtils.degToRad(rotDeg);
 
-    // Tag all child meshes so raycasting finds the parent item cleanly
-    wrapper.traverse((obj) => {
-      obj.userData.exhibitionId = id;
-    });
+    // Tag all child meshes so raycasting finds the parent item cleanly (skip fixed floor carpet so orbit/drag stays smooth)
+    if (!def.fixed) {
+      wrapper.traverse((obj) => {
+        obj.userData.exhibitionId = id;
+      });
+    }
 
     rootGroup.add(wrapper);
 
     const record = {
       id,
       type,
-      label: `${def.shortLabel} #${sameCount + 1}`,
+      label: def.singleton ? def.shortLabel : `${def.shortLabel} #${sameCount + 1}`,
       group: wrapper,
       ring,
       rotDeg: ((rotDeg % 360) + 360) % 360,
       locked: Boolean(opts.locked),
+      fixed: Boolean(def.fixed),
     };
     items.set(id, record);
 
-    if (opts.select !== false) {
+    if (opts.select !== false && !def.fixed) {
       selectItem(id);
     } else {
       notify();
@@ -1156,7 +1262,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   function setSelectedRotation(deg) {
     const rec = getSelected();
-    if (!rec || rec.locked || globalLocked) return;
+    if (!rec || rec.fixed || rec.locked || globalLocked) return;
     const norm = ((Math.round(deg) % 360) + 360) % 360;
     rec.rotDeg = norm;
     rec.group.rotation.y = THREE.MathUtils.degToRad(norm);
@@ -1165,13 +1271,13 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   function rotateSelectedBy(deltaDeg) {
     const rec = getSelected();
-    if (!rec || rec.locked || globalLocked) return;
+    if (!rec || rec.fixed || rec.locked || globalLocked) return;
     setSelectedRotation(rec.rotDeg + deltaDeg);
   }
 
   function moveSelectedTo(x, z) {
     const rec = getSelected();
-    if (!rec || rec.locked || globalLocked) return;
+    if (!rec || rec.fixed || rec.locked || globalLocked) return;
     const c = clampPosition(x, z);
     rec.group.position.x = c.x;
     rec.group.position.z = c.z;
@@ -1180,13 +1286,13 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   function nudgeSelected(dx, dz) {
     const rec = getSelected();
-    if (!rec || rec.locked || globalLocked) return;
+    if (!rec || rec.fixed || rec.locked || globalLocked) return;
     moveSelectedTo(rec.group.position.x + dx, rec.group.position.z + dz);
   }
 
   function duplicateSelected() {
     const rec = getSelected();
-    if (!rec) return;
+    if (!rec || rec.fixed) return;
     addItem(rec.type, {
       x: rec.group.position.x + 0.35,
       z: rec.group.position.z + 0.35,
@@ -1619,8 +1725,10 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   function getSummary() {
     const sel = getSelected();
+    const hasCarpet = Array.from(items.values()).some((r) => r.type === 'carpet_red');
     return {
       globalLocked,
+      hasCarpet,
       syncStatus,
       artworks: {
         rollup_1: customArtworks.rollup_1
@@ -1656,6 +1764,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
         z: r.group.position.z,
         rotDeg: r.rotDeg,
         locked: r.locked,
+        fixed: r.fixed,
       })),
       selected: sel
         ? {
@@ -1666,6 +1775,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
             z: sel.group.position.z,
             rotDeg: sel.rotDeg,
             locked: sel.locked,
+            fixed: sel.fixed,
           }
         : null,
       versions: getSavedVersions(),
