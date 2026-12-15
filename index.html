@@ -25,7 +25,10 @@
         <div class="brand-card">
           <div class="brand-dot" aria-hidden="true"></div>
           <div class="brand-text">
-            <h1>3D Room Perspective</h1>
+            <div class="brand-title-row">
+              <h1>3D Room Perspective</h1>
+              <span class="app-ver-pill">v1.5</span>
+            </div>
             <p class="subtitle">ยาว 860 ซม. (660 + 200) · กว้าง 540 ซม. · สูง 300 ซม.</p>
           </div>
         </div>
@@ -39,14 +42,8 @@
             aria-pressed="false"
             title="ล็อกชิ้นงานทั้งหมด (ป้องกันเมาส์โดนตอนหมุนมุมมอง)"
           >
-            <svg class="icon-unlocked" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="11" width="18" height="11" rx="2.5" />
-              <path d="M7 11V7a5 5 0 0 1 9.9-1" />
-            </svg>
-            <svg class="icon-locked" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-              <rect x="3" y="11" width="18" height="11" rx="2.5" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
+            <i data-lucide="lock-open" data-size="18" class="icon-unlocked"></i>
+            <i data-lucide="lock" data-size="18" class="icon-locked" hidden></i>
             <span id="btn-lock-all-label" class="btn-label">ปลดล็อก</span>
           </button>
 
@@ -59,12 +56,7 @@
             aria-controls="exhibition-drawer"
             title="จัดนิทรรศการ (โต๊ะ / Roll-Up / บอร์ด 660)"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
-              <path d="M6.5 14v7M3 17.5h7" />
-            </svg>
+            <i data-lucide="layout-grid" data-size="18"></i>
             <span class="btn-label">จัดนิทรรศการ</span>
           </button>
 
@@ -77,11 +69,7 @@
             aria-controls="specs-popover"
             title="รายละเอียดขนาดห้อง"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
+            <i data-lucide="info" data-size="18"></i>
             <span class="btn-label">ขนาดห้อง</span>
           </button>
 
@@ -94,17 +82,7 @@
             aria-controls="controls-drawer"
             title="ตั้งค่ามุมมอง"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="4" y1="21" x2="4" y2="14" />
-              <line x1="4" y1="10" x2="4" y2="3" />
-              <line x1="12" y1="21" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12" y2="3" />
-              <line x1="20" y1="21" x2="20" y2="16" />
-              <line x1="20" y1="12" x2="20" y2="3" />
-              <line x1="1" y1="14" x2="7" y2="14" />
-              <line x1="9" y1="8" x2="15" y2="8" />
-              <line x1="17" y1="16" x2="23" y2="16" />
-            </svg>
+            <i data-lucide="sliders-horizontal" data-size="18"></i>
             <span class="btn-label">ตัวเลือก</span>
           </button>
         </div>
@@ -115,9 +93,7 @@
         <div class="panel-header">
           <h2>สเปกห้อง (ตามแบบวัดจริง)</h2>
           <button type="button" class="close-btn" data-close-panel="specs-popover" aria-label="ปิดหน้าต่างสเปกห้อง">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <i data-lucide="x" data-size="18"></i>
           </button>
         </div>
         <dl class="specs-list">
@@ -157,9 +133,7 @@
         <div class="panel-header">
           <h2>ตัวเลือกการแสดงผล</h2>
           <button type="button" class="close-btn" data-close-panel="controls-drawer" aria-label="ปิดแผงตัวเลือก">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <i data-lucide="x" data-size="18"></i>
           </button>
         </div>
 
@@ -214,34 +188,30 @@
         </div>
 
         <div class="lighting-bar" role="group" aria-label="โหมดแสงสว่าง">
-          <button type="button" class="mode-btn is-active" data-light="day">แสงกลางวัน</button>
-          <button type="button" class="mode-btn" data-light="evening">แสงในห้อง (เย็น)</button>
+          <button type="button" class="mode-btn is-active" data-light="day">
+            <i data-lucide="sun" data-size="15"></i>
+            <span>แสงกลางวัน</span>
+          </button>
+          <button type="button" class="mode-btn" data-light="evening">
+            <i data-lucide="moon" data-size="15"></i>
+            <span>แสงในห้อง (เย็น)</span>
+          </button>
         </div>
       </aside>
 
-      <!-- New Exhibition Mockup & Version Restore Card -->
+      <!-- Exhibition Mockup, Drag-Drop Upload & Version Restore Card -->
       <aside id="exhibition-drawer" class="floating-panel exhibition-panel" hidden aria-label="จัดวางนิทรรศการและกู้คืนเวอร์ชัน">
         <div class="panel-header">
           <h2>จัดนิทรรศการ (อาคารทันตพัฒนรักษ์)</h2>
           <button type="button" class="close-btn" data-close-panel="exhibition-drawer" aria-label="ปิดการ์ดจัดนิทรรศการ">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <i data-lucide="x" data-size="18"></i>
           </button>
         </div>
 
-        <p class="ex-hint">คลิกเพิ่มชิ้นงาน แล้วลากบนพื้น 3 มิติเพื่อย้ายตำแหน่ง หรือคลิกเลือกเพื่อหมุนมุมได้อย่างอิสระ</p>
-
         <div class="ex-lock-banner">
           <button type="button" id="btn-ex-lock-toggle" class="ex-lock-toggle-btn" aria-pressed="false">
-            <svg class="icon-unlocked" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="11" width="18" height="11" rx="2.5" />
-              <path d="M7 11V7a5 5 0 0 1 9.9-1" />
-            </svg>
-            <svg class="icon-locked" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-              <rect x="3" y="11" width="18" height="11" rx="2.5" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
+            <i data-lucide="lock-open" data-size="18" class="icon-unlocked"></i>
+            <i data-lucide="lock" data-size="18" class="icon-locked" hidden></i>
             <span class="ex-lock-text">
               <strong id="ex-lock-status">สถานะ: ปลดล็อก (ลากขยับชิ้นงานได้)</strong>
               <small id="ex-lock-sub">คลิกเพื่อล็อกทั้งหมด ป้องกันเมาส์เลื่อนโดนตอนหมุนห้อง</small>
@@ -249,42 +219,68 @@
           </button>
         </div>
 
+        <!-- 2x2 Visual Grid for Adding Exhibition Items -->
         <section class="ex-section" aria-label="เพิ่มชิ้นงานนิทรรศการ">
-          <h3 class="ex-section-title">เพิ่มชิ้นงาน (แยกอิสระ · เพิ่มจำนวนได้)</h3>
-          <div class="ex-add-grid">
-            <button type="button" class="ex-add-btn" data-add-item="table_purple">
-              <span class="ex-swatch swatch-purple" aria-hidden="true"></span>
-              <span>
-                <strong>+ โต๊ะพับคลุมผ้าม่วง</strong>
-                <small>หน้าขาวโฟเมก้า 150×45×75 ซม.</small>
-              </span>
+          <h3 class="ex-section-title">เพิ่มชิ้นงาน (Grid 2×2 · แยกอิสระ)</h3>
+          <div class="ex-add-grid-2x2">
+            <button type="button" class="ex-tile-btn" data-add-item="table_purple">
+              <div class="ex-tile-media ex-tile-table" aria-hidden="true">
+                <div class="mini-table-art">
+                  <span class="mini-table-top"></span>
+                  <span class="mini-table-drape"></span>
+                </div>
+                <span class="ex-tile-plus"><i data-lucide="plus" data-size="13" data-stroke="2.5"></i></span>
+              </div>
+              <div class="ex-tile-meta">
+                <strong>โต๊ะพับคลุมผ้าม่วง</strong>
+                <small>150×45×75 ซม.</small>
+              </div>
             </button>
-            <button type="button" class="ex-add-btn" data-add-item="rollup_1">
-              <span class="ex-swatch swatch-gold" aria-hidden="true"></span>
-              <span>
-                <strong>+ Roll-Up 1 (80×200 ซม.)</strong>
-                <small>เปิดอาคารทันตพัฒนรักษ์ (ส.ธ.)</small>
-              </span>
+
+            <button type="button" class="ex-tile-btn" data-add-item="rollup_1">
+              <div class="ex-tile-media" aria-hidden="true">
+                <img id="tile-thumb-rollup_1" src="./assets/building.jpg" alt="" class="ex-tile-img" />
+                <span class="ex-tile-plus"><i data-lucide="plus" data-size="13" data-stroke="2.5"></i></span>
+              </div>
+              <div class="ex-tile-meta">
+                <strong>Roll-Up 1</strong>
+                <small>อาคารฯ · 80×200</small>
+              </div>
             </button>
-            <button type="button" class="ex-add-btn" data-add-item="rollup_2">
-              <span class="ex-swatch swatch-indigo" aria-hidden="true"></span>
-              <span>
-                <strong>+ Roll-Up 2 (80×200 ซม.)</strong>
-                <small>รากฟันเทียม NOVEM SERENE</small>
-              </span>
+
+            <button type="button" class="ex-tile-btn" data-add-item="rollup_2">
+              <div class="ex-tile-media" aria-hidden="true">
+                <img id="tile-thumb-rollup_2" src="./assets/novem_product.jpg" alt="" class="ex-tile-img" />
+                <span class="ex-tile-plus"><i data-lucide="plus" data-size="13" data-stroke="2.5"></i></span>
+              </div>
+              <div class="ex-tile-meta">
+                <strong>Roll-Up 2</strong>
+                <small>NOVEM · 80×200</small>
+              </div>
             </button>
-            <button type="button" class="ex-add-btn" data-add-item="board_660">
-              <span class="ex-swatch swatch-wood" aria-hidden="true"></span>
-              <span>
-                <strong>+ บอร์ดไวนิลโครงไม้ 660</strong>
-                <small>ไวนิลยาว 650×240 ซม. + โครงไม้</small>
-              </span>
+
+            <button type="button" class="ex-tile-btn" data-add-item="board_660">
+              <div class="ex-tile-media ex-tile-board" aria-hidden="true">
+                <img id="tile-thumb-board_660" src="./assets/building.jpg" alt="" class="ex-tile-img" />
+                <span class="ex-tile-wood-tag">โครงไม้</span>
+                <span class="ex-tile-plus"><i data-lucide="plus" data-size="13" data-stroke="2.5"></i></span>
+              </div>
+              <div class="ex-tile-meta">
+                <strong>บอร์ดไวนิล 660</strong>
+                <small>650×240 ซม.</small>
+              </div>
             </button>
           </div>
 
           <div class="ex-quick-row">
-            <button type="button" id="btn-ex-preset" class="ex-btn-primary">วางชุดแนะนำทั้งหมด</button>
-            <button type="button" id="btn-ex-clear" class="ex-btn-ghost">ล้างทั้งหมด</button>
+            <button type="button" id="btn-ex-preset" class="ex-btn-primary">
+              <i data-lucide="sparkles" data-size="15"></i>
+              <span>วางชุดแนะนำทั้งหมด</span>
+            </button>
+            <button type="button" id="btn-ex-clear" class="ex-btn-ghost">
+              <i data-lucide="trash-2" data-size="15"></i>
+              <span>ล้าง</span>
+            </button>
           </div>
         </section>
 
@@ -296,14 +292,8 @@
               <span id="ex-sel-coords" class="ex-coords">X: 0 · Z: 0 ซม.</span>
             </div>
             <button type="button" id="btn-ex-lock-item" class="ex-item-lock-btn" aria-pressed="false" title="ล็อกหรือปลดล็อกเฉพาะชิ้นนี้">
-              <svg class="icon-unlocked" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="11" width="18" height="11" rx="2.5" />
-                <path d="M7 11V7a5 5 0 0 1 9.9-1" />
-              </svg>
-              <svg class="icon-locked" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-                <rect x="3" y="11" width="18" height="11" rx="2.5" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
+              <i data-lucide="lock-open" data-size="15" class="icon-unlocked"></i>
+              <i data-lucide="lock" data-size="15" class="icon-locked" hidden></i>
               <span id="btn-ex-lock-item-label">ล็อกชิ้นนี้</span>
             </button>
           </div>
@@ -323,16 +313,22 @@
           <div class="ex-nudge-row" aria-label="เลื่อนตำแหน่งละเอียดทีละ 10 ซม.">
             <span class="ex-nudge-label">ขยับละเอียด (±10 ซม.)</span>
             <div class="ex-nudge-btns">
-              <button type="button" class="ex-mini-btn" data-nudge="-0.1,0" aria-label="เลื่อนซ้าย">←</button>
-              <button type="button" class="ex-mini-btn" data-nudge="0,-0.1" aria-label="เลื่อนเข้าด้านใน">↑</button>
-              <button type="button" class="ex-mini-btn" data-nudge="0,0.1" aria-label="เลื่อนออกด้านหน้า">↓</button>
-              <button type="button" class="ex-mini-btn" data-nudge="0.1,0" aria-label="เลื่อนขวา">→</button>
+              <button type="button" class="ex-mini-btn" data-nudge="-0.1,0" aria-label="เลื่อนซ้าย"><i data-lucide="arrow-left" data-size="14"></i></button>
+              <button type="button" class="ex-mini-btn" data-nudge="0,-0.1" aria-label="เลื่อนเข้าด้านใน"><i data-lucide="arrow-up" data-size="14"></i></button>
+              <button type="button" class="ex-mini-btn" data-nudge="0,0.1" aria-label="เลื่อนออกด้านหน้า"><i data-lucide="arrow-down" data-size="14"></i></button>
+              <button type="button" class="ex-mini-btn" data-nudge="0.1,0" aria-label="เลื่อนขวา"><i data-lucide="arrow-right" data-size="14"></i></button>
             </div>
           </div>
 
           <div class="ex-sel-actions">
-            <button type="button" id="btn-ex-dup" class="ex-btn-secondary">เพิ่มซ้ำ (+1)</button>
-            <button type="button" id="btn-ex-del" class="ex-btn-danger">ลบชิ้นนี้</button>
+            <button type="button" id="btn-ex-dup" class="ex-btn-secondary">
+              <i data-lucide="copy" data-size="14"></i>
+              <span>เพิ่มซ้ำ (+1)</span>
+            </button>
+            <button type="button" id="btn-ex-del" class="ex-btn-danger">
+              <i data-lucide="trash-2" data-size="14"></i>
+              <span>ลบชิ้นนี้</span>
+            </button>
           </div>
         </section>
 
@@ -344,51 +340,57 @@
           <div id="ex-items-list" class="ex-items-list"></div>
         </section>
 
-        <!-- Custom Artwork Upload (Strict Aspect Ratio) -->
+        <!-- Modern Drag-and-Drop Dashed Upload Card + Live Preview -->
         <section class="ex-section ex-upload-section" aria-label="อัปโหลดภาพออกแบบจริงแทน Mockup">
-          <h3 class="ex-section-title">อัปโหลดภาพออกแบบจริง (เช็กสัดส่วนอัตโนมัติ)</h3>
+          <h3 class="ex-section-title">อัปโหลดภาพออกแบบจริง (ล็อกสัดส่วน)</h3>
+
+          <div class="ex-slot-tabs" role="tablist" aria-label="เลือกโครงที่ต้องการเปลี่ยนภาพ">
+            <button type="button" class="ex-slot-tab is-active" role="tab" aria-selected="true" data-slot-tab="rollup_1">
+              <span>Roll-Up 1</span>
+              <span class="slot-dot" id="slot-dot-rollup_1" hidden></span>
+            </button>
+            <button type="button" class="ex-slot-tab" role="tab" aria-selected="false" data-slot-tab="rollup_2">
+              <span>Roll-Up 2</span>
+              <span class="slot-dot" id="slot-dot-rollup_2" hidden></span>
+            </button>
+            <button type="button" class="ex-slot-tab" role="tab" aria-selected="false" data-slot-tab="board_660">
+              <span>Backdrop 660</span>
+              <span class="slot-dot" id="slot-dot-board_660" hidden></span>
+            </button>
+          </div>
+
           <div id="ex-upload-feedback" class="ex-upload-feedback" hidden role="status" aria-live="polite"></div>
 
-          <div class="ex-upload-list">
-            <div class="ex-upload-row">
-              <div class="ex-upload-info">
-                <strong>Roll-Up 1 · สัดส่วน 80×200 ซม. เท่านั้น</strong>
-                <small id="ex-art-status-rollup_1">ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)</small>
+          <div id="ex-dropzone" class="ex-dropzone" tabindex="0" role="button" aria-label="ลากภาพมาวาง หรือคลิกเพื่ออัปโหลดภาพออกแบบจริง">
+            <input id="ex-dropzone-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+
+            <!-- Empty / Default Mockup State -->
+            <div id="ex-dz-empty" class="ex-dz-empty">
+              <div class="ex-dz-icon-wrap" aria-hidden="true">
+                <i data-lucide="cloud-upload" data-size="26" data-stroke="2"></i>
               </div>
-              <div class="ex-upload-btns">
-                <label class="ex-mini-btn ex-upload-label">
-                  <span>อัปโหลด</span>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" data-upload-slot="rollup_1" hidden />
-                </label>
-                <button type="button" class="ex-mini-btn" data-reset-slot="rollup_1" hidden>Mockup</button>
-              </div>
+              <p class="ex-dz-title">ลากภาพมาวาง หรือคลิกเพื่ออัปโหลด</p>
+              <p id="ex-dz-spec" class="ex-dz-sub">Roll-Up 1 · สัดส่วน 80×200 ซม. (2:5) เท่านั้น · ≤ 10 MB</p>
             </div>
 
-            <div class="ex-upload-row">
-              <div class="ex-upload-info">
-                <strong>Roll-Up 2 · สัดส่วน 80×200 ซม. เท่านั้น</strong>
-                <small id="ex-art-status-rollup_2">ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)</small>
+            <!-- Uploaded Image Live Preview State -->
+            <div id="ex-dz-preview" class="ex-dz-preview" hidden>
+              <div class="ex-dz-preview-frame">
+                <img id="ex-dz-preview-img" src="" alt="ตัวอย่างภาพที่อัปโหลด" />
               </div>
-              <div class="ex-upload-btns">
-                <label class="ex-mini-btn ex-upload-label">
-                  <span>อัปโหลด</span>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" data-upload-slot="rollup_2" hidden />
-                </label>
-                <button type="button" class="ex-mini-btn" data-reset-slot="rollup_2" hidden>Mockup</button>
+              <div class="ex-dz-preview-meta">
+                <strong id="ex-dz-preview-name">image.png</strong>
+                <small id="ex-dz-preview-dims">1600×4000 px</small>
               </div>
-            </div>
-
-            <div class="ex-upload-row">
-              <div class="ex-upload-info">
-                <strong>Backdrop 660 · สัดส่วน 650×240 ซม. เท่านั้น</strong>
-                <small id="ex-art-status-board_660">ใช้ภาพ Mockup ตั้งต้น (65:24)</small>
-              </div>
-              <div class="ex-upload-btns">
-                <label class="ex-mini-btn ex-upload-label">
-                  <span>อัปโหลด</span>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" data-upload-slot="board_660" hidden />
-                </label>
-                <button type="button" class="ex-mini-btn" data-reset-slot="board_660" hidden>Mockup</button>
+              <div class="ex-dz-preview-actions">
+                <button type="button" id="btn-dz-change" class="ex-mini-btn">
+                  <i data-lucide="refresh-cw" data-size="13"></i>
+                  <span>เปลี่ยนภาพ</span>
+                </button>
+                <button type="button" id="btn-dz-reset" class="ex-mini-btn">
+                  <i data-lucide="rotate-ccw" data-size="13"></i>
+                  <span>คืนค่า Mockup</span>
+                </button>
               </div>
             </div>
           </div>
@@ -397,13 +399,22 @@
         <!-- Version Snapshot, Shared Cloud Log & Restore -->
         <section class="ex-section ex-version-section" aria-label="บันทึก Log การจัดรูปแบบและกู้คืนเวอร์ชัน">
           <div class="ex-ver-header">
-            <h3 class="ex-section-title">Restore Version &amp; Cloud Log (ดูได้ทุกเครื่อง)</h3>
+            <h3 class="ex-section-title">Restore Version &amp; Cloud Log</h3>
             <div class="ex-ver-tools">
-              <button type="button" id="btn-ex-sync" class="ex-mini-btn" title="ดึง Log ล่าสุดจากทุกเครื่อง">รีเฟรช</button>
-              <button type="button" id="btn-ex-export" class="ex-mini-btn" title="ดาวน์โหลดไฟล์ Log (.json)">JSON</button>
+              <button type="button" id="btn-ex-sync" class="ex-mini-btn" title="ดึง Log ล่าสุดจากทุกเครื่อง">
+                <i data-lucide="refresh-cw" data-size="13"></i>
+                <span>รีเฟรช</span>
+              </button>
+              <button type="button" id="btn-ex-export" class="ex-mini-btn" title="ดาวน์โหลดไฟล์ Log (.json)">
+                <i data-lucide="download" data-size="13"></i>
+                <span>JSON</span>
+              </button>
             </div>
           </div>
-          <div id="ex-sync-pill" class="ex-sync-pill">กำลังตรวจสอบการซิงค์ Log...</div>
+          <div id="ex-sync-pill" class="ex-sync-pill">
+            <i data-lucide="cloud" data-size="13"></i>
+            <span id="ex-sync-text">กำลังตรวจสอบการซิงค์ Log...</span>
+          </div>
 
           <div class="ex-ver-save-row">
             <input
@@ -414,13 +425,19 @@
               maxlength="50"
               aria-label="ชื่อเวอร์ชันที่จะบันทึก"
             />
-            <button type="button" id="btn-ex-save-ver" class="ex-btn-primary">บันทึก</button>
+            <button type="button" id="btn-ex-save-ver" class="ex-btn-primary">
+              <i data-lucide="save" data-size="15"></i>
+              <span>บันทึก</span>
+            </button>
           </div>
 
           <div id="ex-versions-list" class="ex-versions-list"></div>
 
           <details class="ex-log-details">
-            <summary>ประวัติ Log การจัดรูปแบบ (<span id="ex-log-count">0</span>)</summary>
+            <summary>
+              <i data-lucide="history" data-size="14"></i>
+              <span>ประวัติ Log การจัดรูปแบบ (<span id="ex-log-count">0</span>)</span>
+            </summary>
             <div id="ex-logs-list" class="ex-logs-list"></div>
           </details>
         </section>
@@ -435,14 +452,14 @@
       <!-- Bottom Camera Presets Dock -->
       <nav class="camera-dock" aria-label="เลือกมุมกล้องด่วน">
         <div class="camera-strip">
-          <button type="button" class="cam-btn is-active" data-cam="cutaway">มุมมองรวม 3D</button>
-          <button type="button" class="cam-btn" data-cam="interior">ภายในห้อง</button>
-          <button type="button" class="cam-btn" data-cam="tornos">มองทะลุ 230 (TORNOS)</button>
-          <button type="button" class="cam-btn" data-cam="left">ฝั่งซ้าย 660 ซม.</button>
-          <button type="button" class="cam-btn" data-cam="back">ช่องกระจก 230 ซม.</button>
-          <button type="button" class="cam-btn" data-cam="right">ฝั่งกระจก+ประตู</button>
-          <button type="button" class="cam-btn" data-cam="exterior">ด้านนอกอาคาร</button>
-          <button type="button" class="cam-btn" data-cam="top">แปลนพื้น (Top)</button>
+          <button type="button" class="cam-btn is-active" data-cam="cutaway"><i data-lucide="box" data-size="15"></i><span>มุมมองรวม 3D</span></button>
+          <button type="button" class="cam-btn" data-cam="interior"><i data-lucide="eye" data-size="15"></i><span>ภายในห้อง</span></button>
+          <button type="button" class="cam-btn" data-cam="tornos"><i data-lucide="cpu" data-size="15"></i><span>มองทะลุ 230 (TORNOS)</span></button>
+          <button type="button" class="cam-btn" data-cam="left"><i data-lucide="columns-3" data-size="15"></i><span>ฝั่งซ้าย 660 ซม.</span></button>
+          <button type="button" class="cam-btn" data-cam="back"><i data-lucide="rectangle-horizontal" data-size="15"></i><span>ช่องกระจก 230 ซม.</span></button>
+          <button type="button" class="cam-btn" data-cam="right"><i data-lucide="door-open" data-size="15"></i><span>ฝั่งกระจก+ประตู</span></button>
+          <button type="button" class="cam-btn" data-cam="exterior"><i data-lucide="building-2" data-size="15"></i><span>ด้านนอกอาคาร</span></button>
+          <button type="button" class="cam-btn" data-cam="top"><i data-lucide="map" data-size="15"></i><span>แปลนพื้น (Top)</span></button>
         </div>
       </nav>
     </main>

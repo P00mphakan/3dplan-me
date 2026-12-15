@@ -955,6 +955,9 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     if (!file || !file.type.startsWith('image/')) {
       return { ok: false, error: 'กรุณาเลือกไฟล์รูปภาพ (.jpg, .png, .webp) เท่านั้น' };
     }
+    if (file.size > 10 * 1024 * 1024) {
+      return { ok: false, error: 'ขนาดไฟล์เกิน 10 MB กรุณาย่อขนาดไฟล์ก่อนอัปโหลด' };
+    }
 
     let img;
     try {
@@ -1627,13 +1630,28 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       syncStatus,
       artworks: {
         rollup_1: customArtworks.rollup_1
-          ? { name: customArtworks.rollup_1.name, origW: customArtworks.rollup_1.origW, origH: customArtworks.rollup_1.origH }
+          ? {
+              name: customArtworks.rollup_1.name,
+              origW: customArtworks.rollup_1.origW,
+              origH: customArtworks.rollup_1.origH,
+              dataUrl: customArtworks.rollup_1.dataUrl,
+            }
           : null,
         rollup_2: customArtworks.rollup_2
-          ? { name: customArtworks.rollup_2.name, origW: customArtworks.rollup_2.origW, origH: customArtworks.rollup_2.origH }
+          ? {
+              name: customArtworks.rollup_2.name,
+              origW: customArtworks.rollup_2.origW,
+              origH: customArtworks.rollup_2.origH,
+              dataUrl: customArtworks.rollup_2.dataUrl,
+            }
           : null,
         board_660: customArtworks.board_660
-          ? { name: customArtworks.board_660.name, origW: customArtworks.board_660.origW, origH: customArtworks.board_660.origH }
+          ? {
+              name: customArtworks.board_660.name,
+              origW: customArtworks.board_660.origW,
+              origH: customArtworks.board_660.origH,
+              dataUrl: customArtworks.board_660.dataUrl,
+            }
           : null,
       },
       items: Array.from(items.values()).map((r) => ({

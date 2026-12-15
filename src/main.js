@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildRoomScene, ROOM } from './roomBuilder.js';
-import { createExhibitionManager } from './exhibitionManager.js';
+import { createExhibitionManager, ARTWORK_SPECS } from './exhibitionManager.js';
+import { hydrateLucideIcons, createLucideIcon } from './icons.js';
+
+// Hydrate all static Lucide SVG icons before wiring controls
+hydrateLucideIcons(document);
 
 const host = document.getElementById('canvas-host');
 
@@ -372,8 +376,28 @@ const btnExLockItem = document.getElementById('btn-ex-lock-item');
 const btnExLockItemLabel = document.getElementById('btn-ex-lock-item-label');
 const exUploadFeedback = document.getElementById('ex-upload-feedback');
 const exSyncPill = document.getElementById('ex-sync-pill');
+const exSyncText = document.getElementById('ex-sync-text');
 const exLogCount = document.getElementById('ex-log-count');
 const exLogsList = document.getElementById('ex-logs-list');
+
+// Drag & Drop Upload Card elements
+let activeUploadSlot = 'rollup_1';
+const exDropzone = document.getElementById('ex-dropzone');
+const exDropzoneInput = document.getElementById('ex-dropzone-input');
+const exDzEmpty = document.getElementById('ex-dz-empty');
+const exDzSpec = document.getElementById('ex-dz-spec');
+const exDzPreview = document.getElementById('ex-dz-preview');
+const exDzPreviewImg = document.getElementById('ex-dz-preview-img');
+const exDzPreviewName = document.getElementById('ex-dz-preview-name');
+const exDzPreviewDims = document.getElementById('ex-dz-preview-dims');
+const btnDzChange = document.getElementById('btn-dz-change');
+const btnDzReset = document.getElementById('btn-dz-reset');
+
+const DEFAULT_TILE_THUMBS = {
+  rollup_1: './assets/building.jpg',
+  rollup_2: './assets/novem_product.jpg',
+  board_660: './assets/building.jpg',
+};
 
 function setLockIcons(btnEl, locked) {
   const openSvg = btnEl.querySelector('.icon-unlocked');
@@ -448,8 +472,11 @@ function renderExhibitionUI(summary) {
       chip.type = 'button';
       chip.className = `ex-item-chip${summary.selected?.id === it.id ? ' is-selected' : ''}${it.locked ? ' is-locked-chip' : ''}`;
       if (it.locked) {
-        chip.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span></span>`;
-        chip.querySelector('span').textContent = it.label;
+        const lockSvg = createLucideIcon('lock', 12, 2.3);
+        const span = document.createElement('span');
+        span.textContent = it.label;
+        if (lockSvg) chip.appendChild(lockSvg);
+        chip.appendChild(span);
       } else {
         chip.textContent = it.label;
       }
@@ -519,31 +546,24 @@ function renderExhibitionUI(summary) {
     exVersionsList.appendChild(row);
   }
 
-  // Update custom artwork slot statuses
+  // Update 2x2 tile thumbnails & Drag-Drop Upload Card preview
   if (summary.artworks) {
-    const defaultHints = {
-      rollup_1: 'ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)',
-      rollup_2: 'ใช้ภาพ Mockup ตั้งต้น (อัตราส่วน 2:5)',
-      board_660: 'ใช้ภาพ Mockup ตั้งต้น (65:24)',
-    };
     for (const slot of ['rollup_1', 'rollup_2', 'board_660']) {
-      const infoEl = document.getElementById(`ex-art-status-${slot}`);
-      const resetBtn = document.querySelector(`[data-reset-slot="${slot}"]`);
       const art = summary.artworks[slot];
-      if (infoEl) {
-        infoEl.textContent = art
-          ? `ภาพจริง: ${art.name} (${art.origW}×${art.origH} px)`
-          : defaultHints[slot];
-      }
-      if (resetBtn) {
-        resetBtn.hidden = !art;
+      const dot = document.getElementById(`slot-dot-${slot}`);
+      if (dot) dot.hidden = !art;
+
+      const tileImg = document.getElementById(`tile-thumb-${slot}`);
+      if (tileImg) {
+        tileImg.src = art?.dataUrl || DEFAULT_TILE_THUMBS[slot];
       }
     }
+    renderActiveDropzone(summary.artworks);
   }
 
   // Update Cloud Sync status & Shared Activity Logs
   if (summary.syncStatus && exSyncPill) {
-    exSyncPill.textContent = summary.syncStatus.message;
+    if (exSyncText) exSyncText.textContent = summary.syncStatus.message;
     exSyncPill.classList.toggle('is-online', summary.syncStatus.state === 'online');
     exSyncPill.classList.toggle('is-local', summary.syncStatus.state === 'local' || summary.syncStatus.state === 'readonly');
   }
@@ -636,7 +656,25 @@ btnExLockItem.addEventListener('click', () => {
   exhibition.toggleSelectedLocked();
 });
 
-// Strict-ratio Custom Artwork Upload handlers (Roll-Up 80x200 cm & Backdrop 650x240 cm)
+// Strict-ratio Drag-and-Drop Custom Artwork Upload Card (Roll-Up 80x200 & Backdrop 650x240)
+function renderActiveDropzone(artworksMap) {
+  const spec = ARTWORK_SPECS[activeUploadSlot];
+  const art = artworksMap ? artworksMap[activeUploadSlot] : null;
+  if (spec && exDzSpec) {
+    exDzSpec.textContent = `${spec.label} · สัดส่วน ${spec.cmText} (${spec.ratioText}) เท่านั้น · ≤ 10 MB`;
+  }
+  if (art && art.dataUrl) {
+    exDzEmpty.hidden = true;
+    exDzPreview.hidden = false;
+    exDzPreviewImg.src = art.dataUrl;
+    exDzPreviewName.textContent = art.name;
+    exDzPreviewDims.textContent = `${art.origW}×${art.origH} px · ตรงสัดส่วน ${spec.cmText}`;
+  } else {
+    exDzEmpty.hidden = false;
+    exDzPreview.hidden = true;
+  }
+}
+
 function showUploadFeedback(msg, isError) {
   exUploadFeedback.hidden = false;
   exUploadFeedback.textContent = msg;
@@ -644,27 +682,77 @@ function showUploadFeedback(msg, isError) {
   exUploadFeedback.classList.toggle('is-success', !isError);
 }
 
-document.querySelectorAll('[data-upload-slot]').forEach((input) => {
-  input.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const slot = input.getAttribute('data-upload-slot');
-    const result = await exhibition.uploadCustomArtwork(slot, file);
-    if (result.ok) {
-      showUploadFeedback(result.info, false);
-    } else {
-      showUploadFeedback(result.error, true);
-    }
-    input.value = '';
+async function handleArtworkFile(file) {
+  if (!file) return;
+  const result = await exhibition.uploadCustomArtwork(activeUploadSlot, file);
+  if (result.ok) {
+    showUploadFeedback(result.info, false);
+  } else {
+    showUploadFeedback(result.error, true);
+  }
+}
+
+document.querySelectorAll('[data-slot-tab]').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    activeUploadSlot = tab.getAttribute('data-slot-tab');
+    document.querySelectorAll('[data-slot-tab]').forEach((t) => {
+      const active = t === tab;
+      t.classList.toggle('is-active', active);
+      t.setAttribute('aria-selected', String(active));
+    });
+    exUploadFeedback.hidden = true;
+    renderActiveDropzone(exhibition.getSummary().artworks);
   });
 });
 
-document.querySelectorAll('[data-reset-slot]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const slot = btn.getAttribute('data-reset-slot');
-    exhibition.resetArtworkToMockup(slot);
-    showUploadFeedback('คืนค่าเป็นภาพ Mockup ตั้งต้นแล้ว', false);
+exDropzone.addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  exDropzoneInput.click();
+});
+
+exDropzone.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    exDropzoneInput.click();
+  }
+});
+
+exDropzoneInput.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  await handleArtworkFile(file);
+  exDropzoneInput.value = '';
+});
+
+['dragenter', 'dragover'].forEach((evName) => {
+  exDropzone.addEventListener(evName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    exDropzone.classList.add('is-dragover');
   });
+});
+
+['dragleave', 'drop'].forEach((evName) => {
+  exDropzone.addEventListener(evName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    exDropzone.classList.remove('is-dragover');
+  });
+});
+
+exDropzone.addEventListener('drop', async (e) => {
+  const file = e.dataTransfer?.files?.[0];
+  await handleArtworkFile(file);
+});
+
+btnDzChange.addEventListener('click', (e) => {
+  e.stopPropagation();
+  exDropzoneInput.click();
+});
+
+btnDzReset.addEventListener('click', (e) => {
+  e.stopPropagation();
+  exhibition.resetArtworkToMockup(activeUploadSlot);
+  showUploadFeedback('คืนค่าเป็นภาพ Mockup ตั้งต้นแล้ว', false);
 });
 
 document.getElementById('btn-ex-sync').addEventListener('click', () => {

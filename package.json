@@ -1,6 +1,6 @@
 {
   "name": "room-3d-viewer",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "main": "index.js",
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "lucide": "^1.92.0",
     "three": "^0.187.0",
     "vite": "^8.4.3"
   }

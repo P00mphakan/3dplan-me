@@ -1067,3 +1067,323 @@ p {
   font-size: 0.64rem;
   color: var(--text-secondary);
 }
+
+/* =========================================================================
+   v1.5 Lucide UI Upgrade: 2x2 Visual Grid + Drag-Drop Dashed Upload Card
+   ========================================================================= */
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.app-ver-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(109, 40, 217, 0.12);
+  color: #5b21b6;
+  letter-spacing: 0.02em;
+}
+
+.mode-btn,
+.cam-btn,
+.ex-btn-primary,
+.ex-btn-secondary,
+.ex-btn-ghost,
+.ex-btn-danger,
+.ex-mini-btn,
+.ex-sync-pill,
+.ex-log-details summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.ex-sync-pill {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.ex-log-details summary {
+  justify-content: flex-start;
+  list-style: none;
+}
+
+.ex-log-details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 2x2 Visual Card Grid for Exhibition Items */
+.ex-add-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ex-tile-btn {
+  display: flex;
+  flex-direction: column;
+  padding: 0.38rem;
+  border-radius: 13px;
+  background: rgba(248, 250, 252, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.ex-tile-btn:hover {
+  background: #ffffff;
+  border-color: rgba(109, 40, 217, 0.42);
+  box-shadow: 0 6px 16px rgba(109, 40, 217, 0.11);
+  transform: translateY(-1px);
+}
+
+.ex-tile-media {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #ede9fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-block-end: 0.38rem;
+}
+
+.ex-tile-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ex-tile-table {
+  background: linear-gradient(135deg, #f5f3ff, #e9d5ff);
+}
+
+.mini-table-art {
+  width: 68%;
+  height: 54%;
+  display: flex;
+  flex-direction: column;
+  filter: drop-shadow(0 4px 6px rgba(76, 29, 149, 0.22));
+}
+
+.mini-table-top {
+  height: 24%;
+  background: linear-gradient(90deg, #7c3aed, #6d28d9);
+  border-radius: 4px 4px 0 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.mini-table-drape {
+  flex: 1;
+  background: repeating-linear-gradient(
+    90deg,
+    #5b21b6 0px,
+    #6d28d9 6px,
+    #4c1d95 10px
+  );
+  border-radius: 0 0 4px 4px;
+}
+
+.ex-tile-wood-tag {
+  position: absolute;
+  inset-block-end: 5px;
+  inset-inline-start: 5px;
+  padding: 0.1rem 0.38rem;
+  border-radius: 6px;
+  background: rgba(120, 53, 15, 0.85);
+  color: #fef3c7;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.ex-tile-plus {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 999px;
+  background: rgba(109, 40, 217, 0.92);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.ex-tile-meta {
+  padding-inline: 0.15rem;
+}
+
+.ex-tile-meta strong {
+  display: block;
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.ex-tile-meta small {
+  display: block;
+  font-size: 0.67rem;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+/* Segmented Slot Tabs + Drag-and-Drop Dashed Upload Card */
+.ex-slot-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  padding: 0.22rem;
+  background: rgba(15, 23, 42, 0.06);
+  border-radius: 11px;
+  margin-block-end: 0.5rem;
+}
+
+.ex-slot-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.34rem 0.3rem;
+  min-block-size: 32px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ex-slot-tab.is-active {
+  background: #ffffff;
+  color: #5b21b6;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.slot-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+
+.slot-dot[hidden] {
+  display: none;
+}
+
+.ex-dropzone {
+  position: relative;
+  border-radius: 16px;
+  padding: 0.9rem 0.8rem;
+  background: #f8f6ff;
+  border: 1.75px dashed rgba(109, 40, 217, 0.35);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.ex-dropzone:hover {
+  background: #f3efff;
+  border-color: rgba(109, 40, 217, 0.65);
+}
+
+.ex-dropzone.is-dragover {
+  background: #ede9fe;
+  border-color: #6d28d9;
+  box-shadow: 0 0 0 4px rgba(109, 40, 217, 0.16);
+  transform: scale(1.01);
+}
+
+.ex-dz-empty[hidden],
+.ex-dz-preview[hidden] {
+  display: none;
+}
+
+.ex-dz-icon-wrap {
+  inline-size: 48px;
+  block-size: 48px;
+  margin: 0 auto 0.45rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #7c3aed, #5b21b6);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 18px rgba(109, 40, 217, 0.28);
+}
+
+.ex-dz-title {
+  font-size: 0.81rem;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin-block-end: 0.18rem;
+}
+
+.ex-dz-sub {
+  font-size: 0.69rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.ex-dz-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ex-dz-preview-frame {
+  inline-size: 100%;
+  max-block-size: 132px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(109, 40, 217, 0.18);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ex-dz-preview-frame img {
+  max-inline-size: 100%;
+  max-block-size: 120px;
+  object-fit: contain;
+  border-radius: 7px;
+  display: block;
+}
+
+.ex-dz-preview-meta {
+  max-inline-size: 100%;
+}
+
+.ex-dz-preview-meta strong {
+  display: block;
+  font-size: 0.75rem;
+  color: #1e1b4b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ex-dz-preview-meta small {
+  display: block;
+  font-size: 0.68rem;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.ex-dz-preview-actions {
+  display: flex;
+  gap: 0.4rem;
+}
