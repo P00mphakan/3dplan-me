@@ -374,8 +374,8 @@ const btnExLockItemLabel = document.getElementById('btn-ex-lock-item-label');
 function setLockIcons(btnEl, locked) {
   const openSvg = btnEl.querySelector('.icon-unlocked');
   const closedSvg = btnEl.querySelector('.icon-locked');
-  if (openSvg) openSvg.hidden = locked;
-  if (closedSvg) closedSvg.hidden = !locked;
+  if (openSvg) openSvg.toggleAttribute('hidden', locked);
+  if (closedSvg) closedSvg.toggleAttribute('hidden', !locked);
   btnEl.classList.toggle('is-locked', locked);
   btnEl.setAttribute('aria-pressed', String(locked));
 }
@@ -419,6 +419,12 @@ function renderExhibitionUI(summary) {
 
     const itemLocked = Boolean(summary.selected.locked) || gLocked;
     exSelectedBox.classList.toggle('is-item-locked', itemLocked);
+    exRotSlider.disabled = itemLocked;
+    exSelectedBox
+      .querySelectorAll('[data-rot-delta], [data-rot-set], [data-nudge], #btn-ex-del')
+      .forEach((el) => {
+        el.disabled = itemLocked;
+      });
     setLockIcons(btnExLockItem, Boolean(summary.selected.locked));
     btnExLockItemLabel.textContent = summary.selected.locked ? 'ปลดล็อกชิ้นนี้' : 'ล็อกชิ้นนี้';
   } else {

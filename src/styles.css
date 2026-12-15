@@ -780,6 +780,16 @@ p {
 /* =========================================================================
    Professional Lock / Unlock Controls Styles
    ========================================================================= */
+.icon-locked,
+.icon-unlocked {
+  flex-shrink: 0;
+}
+
+:not(.is-locked) > .icon-locked,
+.is-locked > .icon-unlocked {
+  display: none !important;
+}
+
 .icon-pill-lock {
   color: #334155;
   border-color: rgba(15, 23, 42, 0.12);
