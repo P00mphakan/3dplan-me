@@ -512,7 +512,7 @@ function renderExhibitionUI(summary) {
   exVersionsList.innerHTML = '';
 
   const builtinVersions = [
-    { id: '__v1_original__', name: 'v1 — ห้องเปล่าดั้งเดิม (Restore Original)' },
+    { id: '__v1_original__', name: 'v1 — ห้องเปล่าดั้งเดิม' },
     { id: '__preset_recommended__', name: 'Preset — ชุดจัดนิทรรศการแนะนำ (5 ชิ้น)' },
   ];
 
@@ -527,7 +527,7 @@ function renderExhibitionUI(summary) {
     const restoreBtn = document.createElement('button');
     restoreBtn.type = 'button';
     restoreBtn.className = 'ex-mini-btn';
-    restoreBtn.textContent = 'Restore';
+    restoreBtn.textContent = 'แสดง';
     restoreBtn.addEventListener('click', () => {
       exhibition.restoreVersionById(bv.id);
       if (bv.id === '__v1_original__') {
@@ -555,7 +555,7 @@ function renderExhibitionUI(summary) {
     const restoreBtn = document.createElement('button');
     restoreBtn.type = 'button';
     restoreBtn.className = 'ex-mini-btn';
-    restoreBtn.textContent = 'Restore';
+    restoreBtn.textContent = 'แสดง';
     restoreBtn.addEventListener('click', () => exhibition.restoreVersionById(ver.id));
 
     const delBtn = document.createElement('button');
