@@ -1,7 +1,86 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T03:38:59.495Z",
+  "updatedAt": "2026-12-17T03:39:37.793Z",
   "versions": [
+    {
+      "id": "ver_1797478777123",
+      "name": "เวอร์ชัน 5 (10 ชิ้น · 10:39)",
+      "createdAt": "2026-12-17T03:39:37.123Z",
+      "device": "iOS",
+      "items": [
+        {
+          "type": "rollup_1",
+          "x": 1.794,
+          "z": -3.916,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "rollup_2",
+          "x": -1.791,
+          "z": -3.977,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -1.471,
+          "z": -3.396,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": 0.052,
+          "z": -3.396,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": 1.573,
+          "z": -3.394,
+          "rotDeg": 0,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -2.155,
+          "z": 1.182,
+          "rotDeg": 90,
+          "locked": false
+        },
+        {
+          "type": "board_660",
+          "x": -2.413,
+          "z": -1.015,
+          "rotDeg": 90,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -2.08,
+          "z": -0.451,
+          "rotDeg": 90,
+          "locked": false
+        },
+        {
+          "type": "table_purple",
+          "x": -2.08,
+          "z": -1.96,
+          "rotDeg": 90,
+          "locked": false
+        },
+        {
+          "type": "carpet_red",
+          "x": 0,
+          "z": 0,
+          "rotDeg": 0,
+          "locked": false
+        }
+      ],
+      "artworks": {}
+    },
     {
       "id": "ver_1797478709391",
       "name": "เวอร์ชัน 4 (9 ชิ้น · 10:38)",
@@ -292,6 +371,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_1797478777793",
+      "timestamp": "2026-12-17T03:39:37.793Z",
+      "action": "save_version",
+      "device": "iOS",
+      "summary": "บันทึก \"เวอร์ชัน 5 (10 ชิ้น · 10:39)\" (10 ชิ้น)"
+    },
     {
       "id": "log_1797478739495",
       "timestamp": "2026-12-17T03:38:59.495Z",
