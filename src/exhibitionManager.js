@@ -852,9 +852,28 @@ function readFileAsImage(file) {
   });
 }
 
+function generateId(prefix) {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function parseJsonSafe(res) {
+  try {
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
+}
+
 function loadImageFromDataUrl(dataUrl) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    if (typeof dataUrl === 'string' && !dataUrl.startsWith('data:')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('โหลดภาพไม่สำเร็จ'));
     img.src = dataUrl;
@@ -872,6 +891,9 @@ function compressImagePreservingRatio(img, maxLongEdge = 1500, quality = 0.82) {
   canvas.width = cw;
   canvas.height = ch;
   const ctx = canvas.getContext('2d');
+  // Fill white background before drawing so transparent PNGs never turn black in JPEG
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
   ctx.drawImage(img, 0, 0, cw, ch);
   // Use JPEG for compact cloud JSON storage while preserving exact aspect ratio
   return {
@@ -1452,27 +1474,30 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     notify();
     try {
       const res = await fetch('/api/logs', { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const payload = await res.json();
-      if (payload.ok) {
-        if (Array.isArray(payload.versions)) {
-          // Merge cloud versions first, keep any unsynced local-only items
-          const cloudIds = new Set(payload.versions.map((v) => v.id));
-          const localOnly = readLocalVersions().filter((v) => !cloudIds.has(v.id));
-          cachedVersions = [...payload.versions, ...localOnly].slice(0, 25);
-          writeLocalVersions(cachedVersions);
-        }
-        if (Array.isArray(payload.logs)) {
-          cachedLogs = payload.logs;
-          writeLocalLogs(cachedLogs);
-        }
-        syncStatus = payload.writable
-          ? { state: 'online', message: payload.mode === 'local' ? 'ซิงค์ไฟล์ Log สำเร็จ (Local)' : 'ซิงค์ Cloud Log พร้อมดูได้ทุกเครื่อง' }
-          : { state: 'readonly', message: 'อ่าน Cloud Log ได้ (ตั้งค่า GITHUB_TOKEN บน Vercel เพื่อบันทึกข้ามเครื่อง)' };
-        notify();
-        return true;
+      const payload = await parseJsonSafe(res);
+      if (!res.ok || !payload?.ok) {
+        throw new Error(payload?.error || `HTTP ${res.status}`);
       }
-      throw new Error(payload.error || 'Sync failed');
+      if (Array.isArray(payload.versions)) {
+        // Tag all cloud versions as synced and keep ONLY genuinely unsynced (synced === false) local versions
+        // so versions deleted on other devices never resurrect as zombies.
+        const cloudVersions = payload.versions.map((v) => ({ ...v, synced: true }));
+        const cloudIds = new Set(cloudVersions.map((v) => v.id));
+        const unsyncedLocal = readLocalVersions().filter(
+          (v) => v && v.synced === false && !cloudIds.has(v.id)
+        );
+        cachedVersions = [...unsyncedLocal, ...cloudVersions].slice(0, 25);
+        writeLocalVersions(cachedVersions);
+      }
+      if (Array.isArray(payload.logs)) {
+        cachedLogs = payload.logs;
+        writeLocalLogs(cachedLogs);
+      }
+      syncStatus = payload.writable
+        ? { state: 'online', message: payload.mode === 'local' ? 'ซิงค์ไฟล์ Log สำเร็จ (Local)' : 'ซิงค์ Cloud Log พร้อมดูได้ทุกเครื่อง' }
+        : { state: 'readonly', message: 'อ่าน Cloud Log ได้ (ตั้งค่า GITHUB_TOKEN บน Vercel เพื่อบันทึกข้ามเครื่อง)' };
+      notify();
+      return true;
     } catch {
       syncStatus = { state: 'local', message: 'โหมดบันทึกในเครื่องนี้ (LocalStorage)' };
       notify();
@@ -1482,7 +1507,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
   async function appendLocalAndCloudLog(action, summary) {
     const entry = {
-      id: `log_${Date.now()}`,
+      id: generateId('log'),
       timestamp: new Date().toISOString(),
       action,
       device: detectDeviceLabel(),
@@ -1504,8 +1529,8 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
         }),
       });
       if (res.ok) {
-        const data = await res.json();
-        if (data.ok && Array.isArray(data.logs)) {
+        const data = await parseJsonSafe(res);
+        if (data?.ok && Array.isArray(data.logs)) {
           cachedLogs = data.logs;
           writeLocalLogs(cachedLogs);
           notify();
@@ -1521,20 +1546,21 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
     const count = items.size;
     const device = detectDeviceLabel();
-    const version = {
-      id: `ver_${Date.now()}`,
+    const versionPayload = {
+      id: generateId('ver'),
       name: nameInput.trim() || `เวอร์ชัน ${cachedVersions.length + 1} (${count} ชิ้น · ${timeStr})`,
       createdAt: now.toISOString(),
       device,
       items: serializeItems(),
       artworks: {},
     };
+    const version = { ...versionPayload, synced: false };
 
     cachedVersions = [version, ...cachedVersions].slice(0, 25);
     writeLocalVersions(cachedVersions);
     cachedLogs = [
       {
-        id: `log_${Date.now()}`,
+        id: generateId('log'),
         timestamp: now.toISOString(),
         action: 'save_version',
         device,
@@ -1553,20 +1579,57 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
         body: JSON.stringify({
           type: 'save_version',
           device,
-          version,
+          version: versionPayload,
         }),
       });
-      const payload = await res.json();
-      if (res.ok && payload.ok) {
+      const payload = await parseJsonSafe(res);
+      if (res.ok && payload?.ok) {
+        version.synced = true;
         if (Array.isArray(payload.versions)) {
-          cachedVersions = payload.versions;
+          const cloudVersions = payload.versions.map((v) => ({ ...v, synced: true }));
+          const cloudIds = new Set(cloudVersions.map((v) => v.id));
+          const otherUnsynced = cachedVersions.filter(
+            (v) => v && v.synced === false && v.id !== version.id && !cloudIds.has(v.id)
+          );
+          cachedVersions = [...otherUnsynced, ...cloudVersions].slice(0, 25);
+          writeLocalVersions(cachedVersions);
+        } else {
+          cachedVersions = cachedVersions.map((v) =>
+            v.id === version.id ? { ...v, synced: true } : v
+          );
           writeLocalVersions(cachedVersions);
         }
         if (Array.isArray(payload.logs)) {
           cachedLogs = payload.logs;
           writeLocalLogs(cachedLogs);
         }
-        syncStatus = { state: 'online', message: 'บันทึกขึ้น Cloud Log แล้ว (เปิดดูได้ทุกเครื่อง)' };
+        syncStatus = {
+          state: 'online',
+          message:
+            payload.mode === 'local'
+              ? 'บันทึกไฟล์ Log สำเร็จ (Local)'
+              : 'บันทึกขึ้น Cloud Log แล้ว (เปิดดูได้ทุกเครื่อง)',
+        };
+      } else if (res.status === 413) {
+        syncStatus = {
+          state: 'local',
+          message: 'บันทึกในเครื่องนี้แล้ว (ขนาดภาพรวมใหญ่เกินขีดจำกัด Cloud 413)',
+        };
+      } else if (res.status === 409) {
+        syncStatus = {
+          state: 'local',
+          message: 'บันทึกในเครื่องนี้แล้ว (ข้อมูลบน Cloud ชนกัน กรุณากดรีเฟรชแล้วลองใหม่)',
+        };
+      } else if (res.status === 400) {
+        syncStatus = {
+          state: 'local',
+          message: 'บันทึกในเครื่องนี้แล้ว (รูปแบบข้อมูลหรือไฟล์ภาพไม่รองรับ)',
+        };
+      } else if (res.status >= 500 && res.status !== 503) {
+        syncStatus = {
+          state: 'local',
+          message: 'บันทึกในเครื่องนี้แล้ว (เซิร์ฟเวอร์ Cloud ขัดข้องชั่วคราว)',
+        };
       } else {
         syncStatus = { state: 'local', message: 'บันทึกในเครื่องนี้แล้ว (Cloud ยังไม่พร้อมเขียน)' };
       }
@@ -1605,10 +1668,15 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
         method: 'DELETE',
       });
       if (res.ok) {
-        const payload = await res.json();
-        if (payload.ok) {
+        const payload = await parseJsonSafe(res);
+        if (payload?.ok) {
           if (Array.isArray(payload.versions)) {
-            cachedVersions = payload.versions;
+            const cloudVersions = payload.versions.map((v) => ({ ...v, synced: true }));
+            const cloudIds = new Set(cloudVersions.map((v) => v.id));
+            const unsyncedLocal = cachedVersions.filter(
+              (v) => v && v.synced === false && v.id !== versionId && !cloudIds.has(v.id)
+            );
+            cachedVersions = [...unsyncedLocal, ...cloudVersions].slice(0, 25);
             writeLocalVersions(cachedVersions);
           }
           if (Array.isArray(payload.logs)) {

@@ -661,9 +661,19 @@ document.getElementById('btn-ex-del').addEventListener('click', () => {
   exhibition.deleteSelected();
 });
 
-document.getElementById('btn-ex-save-ver').addEventListener('click', () => {
-  exhibition.saveVersion(exVerNameInput.value);
-  exVerNameInput.value = '';
+const btnExSaveVer = document.getElementById('btn-ex-save-ver');
+let isSavingVersion = false;
+btnExSaveVer.addEventListener('click', async () => {
+  if (isSavingVersion) return;
+  isSavingVersion = true;
+  btnExSaveVer.disabled = true;
+  try {
+    await exhibition.saveVersion(exVerNameInput.value);
+    exVerNameInput.value = '';
+  } finally {
+    isSavingVersion = false;
+    btnExSaveVer.disabled = false;
+  }
 });
 
 btnLockAll.addEventListener('click', () => {
