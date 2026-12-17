@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T18:26:39.037Z",
-  "pinnedVersionId": null,
+  "updatedAt": "2026-12-17T18:28:56.715Z",
+  "pinnedVersionId": "ver_1797527498364",
   "versions": [
     {
       "id": "ver_1797527498364",
@@ -886,6 +886,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_8684b9ad-1c44-4f1c-b79e-5a5b5de6c188",
+      "timestamp": "2026-12-17T18:28:56.715Z",
+      "action": "pin_version",
+      "device": "iOS",
+      "summary": "ปักหมุด \"เวอร์ชัน 4 (13 ชิ้น · 00:11)\" เป็นค่าเริ่มต้น"
+    },
     {
       "id": "log_9e428c80-8fe3-47b5-9f3b-0ef6cba5662a",
       "timestamp": "2026-12-17T18:26:39.037Z",
