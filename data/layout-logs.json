@@ -1,8 +1,15 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T17:03:59.898Z",
+  "updatedAt": "2026-12-17T17:04:02.284Z",
   "versions": [],
   "logs": [
+    {
+      "id": "log_1797527042285",
+      "timestamp": "2026-12-17T17:04:02.284Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเวอร์ชัน \"last version pluk\""
+    },
     {
       "id": "log_1797527039898",
       "timestamp": "2026-12-17T17:03:59.898Z",
