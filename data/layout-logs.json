@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T04:17:05.524Z",
+  "updatedAt": "2026-12-17T08:49:18.471Z",
   "versions": [
     {
       "id": "ver_1797478777123",
@@ -371,6 +371,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_1797497358471",
+      "timestamp": "2026-12-17T08:49:18.471Z",
+      "action": "upload_artwork",
+      "device": "Mac",
+      "summary": "อัปโหลดภาพจริง Backdrop 660: Uบอร์ด1.jpg (18426×6945 px)"
+    },
     {
       "id": "log_1797481025524",
       "timestamp": "2026-12-17T04:17:05.524Z",
