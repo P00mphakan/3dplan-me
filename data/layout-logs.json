@@ -1,155 +1,12 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T18:28:56.715Z",
+  "updatedAt": "2026-12-17T18:29:07.227Z",
   "pinnedVersionId": "ver_1797527498364",
   "versions": [
     {
       "id": "ver_1797527498364",
       "name": "เวอร์ชัน 4 (13 ชิ้น · 00:11)",
       "createdAt": "2026-12-17T17:11:38.364Z",
-      "device": "Mac",
-      "items": [
-        {
-          "type": "rollup_1",
-          "seqNum": 1,
-          "x": 1.794,
-          "z": -3.916,
-          "rotDeg": 0,
-          "locked": false,
-          "artwork": {
-            "name": "roll up-2-02.jpg",
-            "origW": 2269,
-            "origH": 5670,
-            "dataUrl": "/api/logs?artwork=art_4e895c9323b1148d.jpg"
-          }
-        },
-        {
-          "type": "rollup_2",
-          "seqNum": 2,
-          "x": -1.791,
-          "z": -3.977,
-          "rotDeg": 0,
-          "locked": false,
-          "artwork": {
-            "name": "roll up-2-01.jpg",
-            "origW": 2268,
-            "origH": 5670,
-            "dataUrl": "/api/logs?artwork=art_5b6740a5e425d930.jpg"
-          }
-        },
-        {
-          "type": "table_purple",
-          "seqNum": 1,
-          "x": -1.471,
-          "z": -3.396,
-          "rotDeg": 0,
-          "locked": false
-        },
-        {
-          "type": "table_purple",
-          "seqNum": 2,
-          "x": 0.052,
-          "z": -3.396,
-          "rotDeg": 0,
-          "locked": false
-        },
-        {
-          "type": "table_purple",
-          "seqNum": 3,
-          "x": 1.573,
-          "z": -3.394,
-          "rotDeg": 0,
-          "locked": false
-        },
-        {
-          "type": "table_purple",
-          "seqNum": 4,
-          "x": -2.071,
-          "z": 1.078,
-          "rotDeg": 90,
-          "locked": false
-        },
-        {
-          "type": "board_660",
-          "seqNum": 1,
-          "x": -2.413,
-          "z": -1.015,
-          "rotDeg": 90,
-          "locked": false,
-          "artwork": {
-            "name": "Uบอร์ด2.jpg",
-            "origW": 18426,
-            "origH": 6945,
-            "dataUrl": "/api/logs?artwork=art_e1c48b5aad9eea33.jpg"
-          }
-        },
-        {
-          "type": "table_purple",
-          "seqNum": 5,
-          "x": -2.08,
-          "z": -0.451,
-          "rotDeg": 90,
-          "locked": false
-        },
-        {
-          "type": "table_purple",
-          "seqNum": 6,
-          "x": -2.08,
-          "z": -1.96,
-          "rotDeg": 90,
-          "locked": false
-        },
-        {
-          "type": "carpet_red",
-          "seqNum": 1,
-          "x": 0,
-          "z": 0,
-          "rotDeg": 0,
-          "locked": false
-        },
-        {
-          "type": "rollup_1",
-          "seqNum": 3,
-          "x": -2.478,
-          "z": 2.931,
-          "rotDeg": 90,
-          "locked": false,
-          "artwork": {
-            "name": "roll up-04.jpg",
-            "origW": 2268,
-            "origH": 5670,
-            "dataUrl": "/api/logs?artwork=art_7b898c8da5fc6411.jpg"
-          }
-        },
-        {
-          "type": "rollup_1",
-          "seqNum": 4,
-          "x": -2.487,
-          "z": 3.804,
-          "rotDeg": 90,
-          "locked": false,
-          "artwork": {
-            "name": "roll up-03.jpg",
-            "origW": 2269,
-            "origH": 5670,
-            "dataUrl": "/api/logs?artwork=art_7db7fd134d04d6b5.jpg"
-          }
-        },
-        {
-          "type": "table_purple",
-          "seqNum": 7,
-          "x": -2.118,
-          "z": 3.366,
-          "rotDeg": 90,
-          "locked": false
-        }
-      ],
-      "artworks": {}
-    },
-    {
-      "id": "ver_1797527496239",
-      "name": "เวอร์ชัน 2 (13 ชิ้น · 00:11)",
-      "createdAt": "2026-12-17T17:11:36.239Z",
       "device": "Mac",
       "items": [
         {
@@ -886,6 +743,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_6867d7ba-904d-4d3e-b0bf-0119d8cfa527",
+      "timestamp": "2026-12-17T18:29:07.227Z",
+      "action": "delete_version",
+      "device": "iOS",
+      "summary": "ลบเวอร์ชัน \"เวอร์ชัน 2 (13 ชิ้น · 00:11)\""
+    },
     {
       "id": "log_8684b9ad-1c44-4f1c-b79e-5a5b5de6c188",
       "timestamp": "2026-12-17T18:28:56.715Z",
