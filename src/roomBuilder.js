@@ -123,11 +123,9 @@ function createWallPanelTexture() {
   return tex;
 }
 
-function createMeetingRoomSignTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 240;
+function drawMeetingRoomSignCanvas(canvas) {
   const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.fillStyle = '#1e3a8a';
   ctx.fillRect(0, 0, 512, 240);
@@ -143,9 +141,22 @@ function createMeetingRoomSignTexture() {
   ctx.font = '500 40px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = '#dbeafe';
   ctx.fillText('Meeting Room', 256, 168);
+}
+
+function createMeetingRoomSignTexture(fontRedraws = null) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 240;
+  drawMeetingRoomSignCanvas(canvas);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  if (fontRedraws) {
+    fontRedraws.push(() => {
+      drawMeetingRoomSignCanvas(canvas);
+      tex.needsUpdate = true;
+    });
+  }
   return tex;
 }
 
@@ -188,11 +199,9 @@ function createAdjacentLabBackdropTexture(isWide = true) {
   return tex;
 }
 
-function createDimensionBadge(text, bgColor = '#0f172a') {
-  const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 128;
+function drawDimensionBadgeCanvas(canvas, text, bgColor) {
   const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.font = '700 42px "IBM Plex Sans Thai", sans-serif';
   const metrics = ctx.measureText(text);
@@ -214,9 +223,22 @@ function createDimensionBadge(text, bgColor = '#0f172a') {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, 384, 65, pillW - 44);
+}
+
+function createDimensionBadge(text, bgColor = '#0f172a', fontRedraws = null) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 128;
+  drawDimensionBadgeCanvas(canvas, text, bgColor);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  if (fontRedraws) {
+    fontRedraws.push(() => {
+      drawDimensionBadgeCanvas(canvas, text, bgColor);
+      tex.needsUpdate = true;
+    });
+  }
   const mat = new THREE.SpriteMaterial({
     map: tex,
     depthTest: false,
@@ -229,7 +251,7 @@ function createDimensionBadge(text, bgColor = '#0f172a') {
   return sprite;
 }
 
-function addDimensionLine(parent, start, end, labelText, color = 0x1d4ed8, badgeBg = '#1e3a8a') {
+function addDimensionLine(parent, start, end, labelText, color = 0x1d4ed8, badgeBg = '#1e3a8a', fontRedraws = null) {
   const group = new THREE.Group();
   const dir = new THREE.Vector3().subVectors(end, start);
   const len = dir.length();
@@ -260,7 +282,7 @@ function addDimensionLine(parent, start, end, labelText, color = 0x1d4ed8, badge
   group.add(dot1, dot2);
 
   // Badge
-  const badge = createDimensionBadge(labelText, badgeBg);
+  const badge = createDimensionBadge(labelText, badgeBg, fontRedraws);
   badge.position.copy(mid).add(new THREE.Vector3(0, 0.14, 0));
   if (len < 1.2) {
     badge.scale.set(1.25, 0.31, 1);
@@ -280,6 +302,7 @@ function createBox(w, h, d, material, castShadow = true, receiveShadow = true) {
 
 export function buildRoomScene() {
   const root = new THREE.Group();
+  const fontRedraws = [];
 
   const halfW = ROOM.W / 2; // 2.70
   const halfL = ROOM.L / 2; // 4.30
@@ -725,9 +748,19 @@ export function buildRoomScene() {
     leaf.add(handle);
 
     if (withSign) {
-      const signTex = createMeetingRoomSignTexture();
-      const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.3 });
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.3), signMat);
+      const signTex = createMeetingRoomSignTexture(fontRedraws);
+      const signFaceMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.3 });
+      const signEdgeMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35 });
+      // 6-face material order: [+X (outward), -X (inside), +Y, -Y, +Z, -Z]
+      const signMaterials = [
+        signFaceMat,
+        signFaceMat,
+        signEdgeMat,
+        signEdgeMat,
+        signEdgeMat,
+        signEdgeMat,
+      ];
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.3), signMaterials);
       sign.position.set(0.016, 0.48, 0);
       leaf.add(sign);
     }
@@ -947,7 +980,8 @@ export function buildRoomScene() {
     new THREE.Vector3(-halfW - 0.55, 0.08, -halfL + ROOM.BAY_L),
     'ฝั่งซ้าย (เสา) 660 cm',
     0x1d4ed8,
-    '#1e3a8a'
+    '#1e3a8a',
+    fontRedraws
   );
 
   // Extension +200 cm (2 m)
@@ -957,7 +991,8 @@ export function buildRoomScene() {
     new THREE.Vector3(-halfW - 0.55, 0.08, halfL),
     'ต่อเพิ่ม +200 cm (2 ม.)',
     0x0284c7,
-    '#0369a1'
+    '#0369a1',
+    fontRedraws
   );
 
   // Total room length 860 cm (outside right veranda)
@@ -967,7 +1002,8 @@ export function buildRoomScene() {
     new THREE.Vector3(halfW + 1.15, 0.08, halfL),
     'ฝั่งกระจก+ทางเข้า 860 cm',
     0x0f766e,
-    '#115e59'
+    '#115e59',
+    fontRedraws
   );
 
   // Back wall interior glass window 230 cm
@@ -977,7 +1013,8 @@ export function buildRoomScene() {
     new THREE.Vector3(bwX1, ROOM.WIN_SILL + ROOM.BACK_WIN_H + 0.25, -halfL + 0.14),
     'ช่องกระจก 230 cm',
     0xd97706,
-    '#b45309'
+    '#b45309',
+    fontRedraws
   );
 
   // Total room width 540 cm
@@ -987,7 +1024,8 @@ export function buildRoomScene() {
     new THREE.Vector3(halfW, 0.08, -halfL - 0.55),
     'กว้างห้อง 540 cm',
     0x334155,
-    '#334155'
+    '#334155',
+    fontRedraws
   );
 
   // Ceiling height 300 cm
@@ -997,22 +1035,34 @@ export function buildRoomScene() {
     new THREE.Vector3(-halfW - 0.45, ROOM.H, -halfL - 0.45),
     'เพดานสูง 300 cm',
     0xbe123c,
-    '#9f1239'
+    '#9f1239',
+    fontRedraws
   );
 
   // Corner pillar callout 40 x 29 cm
-  const pillarBadge = createDimensionBadge('เสา 40×29 cm', '#475569');
+  const pillarBadge = createDimensionBadge('เสา 40×29 cm', '#475569', fontRedraws);
   pillarBadge.position.set(-halfW + 0.35, 2.55, -halfL + 0.35);
   pillarBadge.scale.set(1.68, 0.28, 1);
   dimensionsGroup.add(pillarBadge);
 
   // TORNOS + FOX HE 1000e callout badge in adjacent CNC room
-  const cncBadge = createDimensionBadge('TORNOS + FOX HE 1000e', '#047857');
+  const cncBadge = createDimensionBadge('TORNOS + FOX HE 1000e', '#047857', fontRedraws);
   cncBadge.position.set(0.35, 2.25, -halfL - 3.35);
   cncBadge.scale.set(2.1, 0.35, 1);
   dimensionsGroup.add(cncBadge);
 
   root.add(dimensionsGroup);
+
+  // Re-bake Thai font canvas textures once web fonts finish loading (cold cache polish)
+  if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+    document.fonts.ready
+      .then(() => {
+        for (const redraw of fontRedraws) {
+          redraw();
+        }
+      })
+      .catch(() => {});
+  }
 
   return {
     root,
@@ -1024,6 +1074,7 @@ export function buildRoomScene() {
       ceiling: ceilingGroup,
       cncRoom: cnc.cncRoomGroup,
       cncCeiling: cnc.cncCeilingGroup,
+      cncWalls: cnc.cncOuterWalls,
       furniture: furnitureGroup,
       dimensions: dimensionsGroup,
     },

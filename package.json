@@ -1,7 +1,6 @@
 {
   "name": "room-3d-viewer",
-  "version": "1.6.0",
-  "main": "index.js",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host --port 5173",
@@ -14,7 +13,9 @@
   "description": "",
   "dependencies": {
     "lucide": "^1.92.0",
-    "three": "^0.187.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
     "vite": "^8.4.3"
   }
 }

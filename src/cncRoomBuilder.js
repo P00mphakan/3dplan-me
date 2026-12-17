@@ -146,16 +146,19 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   group.add(epoxyFloor);
 
   // 1B. L-Shaped Exterior Veranda ("ระเบียง") in front of extended CNC room + 3 Steps down
-  // Extends from x = +4.25 (meeting room veranda outer edge) to x = +7.16, z = -4.46 to -2.40
-  const porchW = extRightW - 1.38 + wallT; // connects seamlessly with meeting room's veranda
+  // Left X edge starts flush at halfW + wallT + 1.55 (zero overlap with meeting room veranda!)
+  const upperVerandaLeftX = halfW + wallT + 1.55;
+  const upperVerandaRightX = xRight + wallT;
+  const porchW = upperVerandaRightX - upperVerandaLeftX;
+  const porchCenterX = (upperVerandaLeftX + upperVerandaRightX) / 2;
   const porchD = 2.15;
-  const upperVeranda = createBox(porchW + 0.15, 0.18, porchD, matConcrete, false, true);
-  upperVeranda.position.set(halfW + wallT + 1.45 + porchW / 2, -0.11, zFront + porchD / 2 + 0.08);
+  const upperVeranda = createBox(porchW, 0.18, porchD, matConcrete, false, true);
+  upperVeranda.position.set(porchCenterX, -0.11, zFront + porchD / 2 + 0.08);
   group.add(upperVeranda);
 
   // White edge curb on L-shaped veranda front
-  const porchCurb = createBox(porchW + 0.15, 0.24, 0.14, matStepWhite, true, true);
-  porchCurb.position.set(halfW + wallT + 1.45 + porchW / 2, -0.2, zFront + porchD + 0.12);
+  const porchCurb = createBox(porchW, 0.24, 0.14, matStepWhite, true, true);
+  porchCurb.position.set(porchCenterX, -0.2, zFront + porchD + 0.12);
   group.add(porchCurb);
 
   // 3 Concrete Exterior Steps stepping down from the right-side veranda (matching sketch!)
@@ -170,22 +173,29 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   }
 
   // 2. Left Wall of CNC Room (flush with meeting room left wall at x = -2.70)
+  const cncLeftWallGroup = new THREE.Group();
+  cncLeftWallGroup.name = 'cncLeftWall';
+
   const cncLeftWall = createBox(wallT, ROOM.H, cncDepth + wallT, matCleanWall);
   cncLeftWall.position.set(xLeft - wallT / 2, ROOM.H / 2, zMid);
-  group.add(cncLeftWall);
+  cncLeftWallGroup.add(cncLeftWall);
 
   const cncLeftSkirt = createBox(0.018, ROOM.SKIRT_H, cncDepth, matSkirt, false, true);
   cncLeftSkirt.position.set(xLeft + 0.009, ROOM.SKIRT_H / 2, zMid);
-  group.add(cncLeftSkirt);
+  cncLeftWallGroup.add(cncLeftSkirt);
+  group.add(cncLeftWallGroup);
 
   // 3. Far Back Wall of CNC Room (z = zBack, full width 9.70 m)
+  const cncBackWallGroup = new THREE.Group();
+  cncBackWallGroup.name = 'cncBackWall';
+
   const cncBackWall = createBox(cncW + wallT * 2, ROOM.H, wallT, matCleanWall);
   cncBackWall.position.set(xMid, ROOM.H / 2, zBack - wallT / 2);
-  group.add(cncBackWall);
+  cncBackWallGroup.add(cncBackWall);
 
   const cncBackSkirt = createBox(cncW, ROOM.SKIRT_H, 0.018, matSkirt, false, true);
   cncBackSkirt.position.set(xMid, ROOM.SKIRT_H / 2, zBack + 0.009);
-  group.add(cncBackSkirt);
+  cncBackWallGroup.add(cncBackSkirt);
 
   // White Double Cleanroom Door on far-left back wall (matching photo 1)
   const matDoorLeaf = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
@@ -194,14 +204,14 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   const backDoorX = -1.1;
   const dFrame = createBox(1.56, 2.15, 0.06, matWhiteAlum, false, true);
   dFrame.position.set(backDoorX, 1.075, zBack + 0.03);
-  group.add(dFrame);
+  cncBackWallGroup.add(dFrame);
 
   for (const offset of [-0.36, 0.36]) {
     const leaf = createBox(0.7, 2.08, 0.04, matDoorLeaf, false, true);
     leaf.position.set(backDoorX + offset, 1.04, zBack + 0.05);
     const win = createBox(0.24, 0.4, 0.05, matDoorWin, false, false);
     win.position.set(backDoorX + offset, 1.44, zBack + 0.055);
-    group.add(leaf, win);
+    cncBackWallGroup.add(leaf, win);
   }
 
   // Sliding cleanroom door on far-right back wall (matching photo 3)
@@ -212,7 +222,7 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   rbLeaf.position.set(rightBackDoorX, 1.01, zBack + 0.045);
   const rbWin = createBox(0.32, 0.46, 0.05, matDoorWin, false, false);
   rbWin.position.set(rightBackDoorX, 1.42, zBack + 0.05);
-  group.add(rbFrame, rbLeaf, rbWin);
+  cncBackWallGroup.add(rbFrame, rbLeaf, rbWin);
 
   // Red Fire Alarm Bell & Pull Station on CNC back wall
   const matRed = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.35, metalness: 0.2 });
@@ -221,16 +231,21 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   bell.position.set(-2.2, 2.25, zBack + 0.03);
   const pull = createBox(0.075, 0.11, 0.032, matRed, false, false);
   pull.position.set(-2.15, 1.4, zBack + 0.025);
-  group.add(bell, pull);
+  cncBackWallGroup.add(bell, pull);
+  group.add(cncBackWallGroup);
 
   // 4. Right Wall of CNC Room (x = xRight = +7.00, solid white cleanroom wall)
+  const cncRightWallGroup = new THREE.Group();
+  cncRightWallGroup.name = 'cncRightWall';
+
   const cncRightWall = createBox(wallT, ROOM.H, cncDepth + wallT, matCleanWall);
   cncRightWall.position.set(xRight + wallT / 2, ROOM.H / 2, zMid);
-  group.add(cncRightWall);
+  cncRightWallGroup.add(cncRightWall);
 
   const cncRightSkirt = createBox(0.018, ROOM.SKIRT_H, cncDepth, matSkirt, false, true);
   cncRightSkirt.position.set(xRight - 0.009, ROOM.SKIRT_H / 2, zMid);
-  group.add(cncRightSkirt);
+  cncRightWallGroup.add(cncRightSkirt);
+  group.add(cncRightWallGroup);
 
   // 5. Front Wall of Extended Right Section (x = +2.70 to +7.00 at z = zFront, facing veranda + entrance door!)
   const frontExtZ = zFront + wallT / 2; // aligns with shared back wall
@@ -638,11 +653,16 @@ export function buildAdjacentCncRoom(sharedMaterials) {
   const matBluePipe = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.38, metalness: 0.2 });
   const airPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.95, 14), matBluePipe);
   airPipe.position.set(xLeft + 0.07, 2.02, zFront - 1.2);
-  group.add(airPipe);
+  cncLeftWallGroup.add(airPipe);
 
   return {
     cncRoomGroup: group,
     cncCeilingGroup,
+    cncOuterWalls: {
+      left: cncLeftWallGroup,
+      back: cncBackWallGroup,
+      right: cncRightWallGroup,
+    },
     cncLights: [cncLight1, cncLight2],
     matPanelLed,
   };
