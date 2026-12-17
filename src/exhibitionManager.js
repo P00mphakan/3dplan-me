@@ -795,19 +795,8 @@ const STORAGE_KEY = 'room3d_exhibition_versions_v1';
 const LOGS_STORAGE_KEY = 'room3d_exhibition_logs_v1';
 
 export const ARTWORK_SPECS = {
-  rollup_1: {
-    label: 'Roll-Up 1',
-    cmW: 80,
-    cmH: 200,
-    cmText: '80 × 200 ซม.',
-    ratioText: '2 : 5 (แนวตั้ง)',
-    targetRatio: 80 / 200, // 0.40
-    minRatio: 0.38,
-    maxRatio: 0.42,
-    maxLongEdge: 1500,
-  },
-  rollup_2: {
-    label: 'Roll-Up 2',
+  rollup: {
+    label: 'Roll-Up',
     cmW: 80,
     cmH: 200,
     cmText: '80 × 200 ซม.',
@@ -829,6 +818,16 @@ export const ARTWORK_SPECS = {
     maxLongEdge: 1920,
   },
 };
+
+export function getArtworkSpecForType(type) {
+  if (type === 'rollup_1' || type === 'rollup_2') return ARTWORK_SPECS.rollup;
+  if (type === 'board_660') return ARTWORK_SPECS.board_660;
+  return null;
+}
+
+function isRollupType(type) {
+  return type === 'rollup_1' || type === 'rollup_2';
+}
 
 function detectDeviceLabel() {
   const ua = navigator.userAgent || '';
@@ -890,14 +889,14 @@ export const ITEM_CATALOG = {
     defaultRotDeg: 90,
   },
   rollup_1: {
-    label: 'Roll-Up 1: อาคารทันตพัฒนรักษ์ (80×200)',
-    shortLabel: 'Roll-Up อาคาร',
+    label: 'Roll-Up (80×200 ซม.)',
+    shortLabel: 'Roll-Up',
     defaultPos: { x: 0.85, z: -2.9 },
     defaultRotDeg: 0,
   },
   rollup_2: {
-    label: 'Roll-Up 2: NOVEM SERENE (80×200)',
-    shortLabel: 'Roll-Up สินค้า',
+    label: 'Roll-Up (80×200 ซม.)',
+    shortLabel: 'Roll-Up',
     defaultPos: { x: -1.45, z: -2.9 },
     defaultRotDeg: 0,
   },
@@ -982,57 +981,53 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     }),
   };
 
-  // Dynamic graphic materials (updated as soon as uploaded photos load)
-  const graphicMats = {
-    rollup_1: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42 }),
-    rollup_2: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42 }),
-    board_660: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }),
-  };
-
+  // Default mockup textures (shared as read-only defaults; each placed Roll-Up / Backdrop owns its OWN independent material!)
   const defaultMockupTextures = {
     rollup_1: null,
     rollup_2: null,
     board_660: null,
   };
 
-  // Tracks active custom artworks per slot: { name, origW, origH, dataUrl } | null
-  const customArtworks = {
-    rollup_1: null,
-    rollup_2: null,
-    board_660: null,
-  };
+  function getDefaultTextureForRecord(rec) {
+    if (rec.type === 'board_660') return defaultMockupTextures.board_660;
+    if (isRollupType(rec.type)) {
+      // Alternate mockup 1 & mockup 2 by index (or honor legacy rollup_2)
+      if (rec.type === 'rollup_2') return defaultMockupTextures.rollup_2;
+      return rec.seqNum % 2 === 0 ? defaultMockupTextures.rollup_2 : defaultMockupTextures.rollup_1;
+    }
+    return null;
+  }
 
   ensureAssetsLoaded().then((imgs) => {
     defaultMockupTextures.rollup_1 = createRollUp1Texture(imgs);
     defaultMockupTextures.rollup_2 = createRollUp2Texture(imgs);
     defaultMockupTextures.board_660 = createWallBoard660Texture(imgs);
 
-    if (!customArtworks.rollup_1) {
-      graphicMats.rollup_1.map = defaultMockupTextures.rollup_1;
-      graphicMats.rollup_1.needsUpdate = true;
-    }
-    if (!customArtworks.rollup_2) {
-      graphicMats.rollup_2.map = defaultMockupTextures.rollup_2;
-      graphicMats.rollup_2.needsUpdate = true;
-    }
-    if (!customArtworks.board_660) {
-      graphicMats.board_660.map = defaultMockupTextures.board_660;
-      graphicMats.board_660.needsUpdate = true;
+    // Apply default mockup texture to any already-placed item that doesn't have custom artwork
+    for (const rec of items.values()) {
+      if (rec.artworkMat && !rec.artwork) {
+        rec.artworkMat.map = getDefaultTextureForRecord(rec);
+        rec.artworkMat.needsUpdate = true;
+      }
     }
   });
 
-  function applyImageTextureToSlot(slotKey, img) {
+  function applyImageTextureToRecord(rec, img) {
+    if (!rec?.artworkMat) return;
     const tex = new THREE.Texture(img);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     tex.needsUpdate = true;
-    graphicMats[slotKey].map = tex;
-    graphicMats[slotKey].needsUpdate = true;
+    rec.artworkMat.map = tex;
+    rec.artworkMat.needsUpdate = true;
   }
 
-  async function uploadCustomArtwork(slotKey, file) {
-    const spec = ARTWORK_SPECS[slotKey];
-    if (!spec) return { ok: false, error: 'ไม่พบช่องอัปโหลดที่ระบุ' };
+  async function uploadCustomArtworkForItem(itemId, file) {
+    const rec = items.get(itemId);
+    if (!rec) return { ok: false, error: 'ไม่พบชิ้นงานที่เลือก กรุณาเพิ่มชิ้นงานลงในห้องก่อน' };
+    const spec = getArtworkSpecForType(rec.type);
+    if (!spec) return { ok: false, error: 'ชิ้นงานนี้ไม่รองรับการเปลี่ยนภาพ' };
+
     if (!file || !file.type.startsWith('image/')) {
       return { ok: false, error: 'กรุณาเลือกไฟล์รูปภาพ (.jpg, .png, .webp) เท่านั้น' };
     }
@@ -1056,14 +1051,14 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       const approxCmW = Math.round(actualRatio * spec.cmH);
       return {
         ok: false,
-        error: `อัตราส่วนภาพไม่ถูกต้อง! ภาพนี้ขนาด ${origW}×${origH} px (เทียบเท่าประมาณ ${approxCmW}×${spec.cmH} ซม.) — ${spec.label} ต้องใช้สัดส่วน ${spec.cmText} [${spec.ratioText}] เท่านั้น`,
+        error: `อัตราส่วนภาพไม่ถูกต้อง! ภาพนี้ขนาด ${origW}×${origH} px (เทียบเท่าประมาณ ${approxCmW}×${spec.cmH} ซม.) — ${rec.label} ต้องใช้สัดส่วน ${spec.cmText} [${spec.ratioText}] เท่านั้น`,
       };
     }
 
-    // Valid ratio! Apply crisp texture immediately and store compact copy for cross-device sync
-    applyImageTextureToSlot(slotKey, img);
+    // Valid ratio! Apply ONLY to this specific item's own material!
+    applyImageTextureToRecord(rec, img);
     const compressed = compressImagePreservingRatio(img, spec.maxLongEdge, 0.82);
-    customArtworks[slotKey] = {
+    rec.artwork = {
       name: file.name,
       origW,
       origH,
@@ -1072,57 +1067,44 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
     appendLocalAndCloudLog(
       'upload_artwork',
-      `อัปโหลดภาพจริง ${spec.label}: ${file.name} (${origW}×${origH} px)`
+      `อัปโหลดภาพจริง ${rec.label}: ${file.name} (${origW}×${origH} px)`
     );
     notify();
     return {
       ok: true,
-      info: `ใช้ภาพ ${file.name} (${origW}×${origH} px · ตรงสัดส่วน ${spec.cmText}) แล้ว`,
+      info: `ใช้ภาพ ${file.name} กับ ${rec.label} (${origW}×${origH} px · ตรงสัดส่วน ${spec.cmText}) แล้ว`,
     };
   }
 
-  function resetArtworkToMockup(slotKey) {
-    if (!ARTWORK_SPECS[slotKey]) return;
-    customArtworks[slotKey] = null;
-    if (defaultMockupTextures[slotKey]) {
-      graphicMats[slotKey].map = defaultMockupTextures[slotKey];
-      graphicMats[slotKey].needsUpdate = true;
-    }
+  function resetItemArtworkToMockup(itemId) {
+    const rec = items.get(itemId);
+    if (!rec || !rec.artworkMat) return;
+    rec.artwork = null;
+    rec.artworkMat.map = getDefaultTextureForRecord(rec);
+    rec.artworkMat.needsUpdate = true;
     notify();
   }
 
-  async function restoreArtworksMap(artworksMap) {
-    const map = artworksMap && typeof artworksMap === 'object' ? artworksMap : {};
-    for (const slotKey of Object.keys(ARTWORK_SPECS)) {
-      const entry = map[slotKey];
-      if (entry && entry.dataUrl) {
-        try {
-          const img = await loadImageFromDataUrl(entry.dataUrl);
-          customArtworks[slotKey] = {
-            name: entry.name || 'ภาพที่บันทึกไว้',
-            origW: entry.origW || img.naturalWidth,
-            origH: entry.origH || img.naturalHeight,
-            dataUrl: entry.dataUrl,
-          };
-          applyImageTextureToSlot(slotKey, img);
-        } catch {
-          resetArtworkToMockup(slotKey);
-        }
-      } else {
-        customArtworks[slotKey] = null;
-        if (defaultMockupTextures[slotKey]) {
-          graphicMats[slotKey].map = defaultMockupTextures[slotKey];
-          graphicMats[slotKey].needsUpdate = true;
-        }
-      }
+  async function applySavedArtworkToRecord(rec, artObj) {
+    if (!rec?.artworkMat || !artObj?.dataUrl) return;
+    try {
+      const img = await loadImageFromDataUrl(artObj.dataUrl);
+      rec.artwork = {
+        name: artObj.name || 'ภาพที่บันทึกไว้',
+        origW: artObj.origW || img.naturalWidth,
+        origH: artObj.origH || img.naturalHeight,
+        dataUrl: artObj.dataUrl,
+      };
+      applyImageTextureToRecord(rec, img);
+    } catch {
+      resetItemArtworkToMockup(rec.id);
     }
-    notify();
   }
 
   let nextId = 1;
-  const items = new Map(); // id -> { id, type, label, group, ring, rotDeg, locked }
+  const items = new Map(); // id -> { id, type, seqNum, label, group, ring, rotDeg, locked, fixed, artworkMat, artwork }
   let selectedId = null;
-  let globalLocked = false;
+  let globalLocked = true; // Default LOCKED on page load to prevent accidental drag while orbiting!
 
   function notify() {
     if (typeof onChange === 'function') {
@@ -1135,6 +1117,17 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       x: THREE.MathUtils.clamp(x, -2.64, 2.55),
       z: THREE.MathUtils.clamp(z, -4.15, 4.15),
     };
+  }
+
+  function getNextSequenceNumber(type) {
+    let maxNum = 0;
+    for (const it of items.values()) {
+      const match = isRollupType(type) ? isRollupType(it.type) : it.type === type;
+      if (match && (it.seqNum || 0) > maxNum) {
+        maxNum = it.seqNum || 0;
+      }
+    }
+    return maxNum + 1;
   }
 
   function addItem(type, opts = {}) {
@@ -1153,15 +1146,33 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       }
     }
 
+    const seqNum = opts.seqNum || getNextSequenceNumber(type);
+
+    // Every Roll-Up and Backdrop instance owns its OWN independent material so changing 1 never changes others!
+    let artworkMat = null;
     let built;
     if (type === 'table_purple') {
       built = buildPurpleTableMesh(sharedMats);
-    } else if (type === 'rollup_1') {
-      built = buildRollUpMesh(graphicMats.rollup_1, sharedMats);
-    } else if (type === 'rollup_2') {
-      built = buildRollUpMesh(graphicMats.rollup_2, sharedMats);
+    } else if (isRollupType(type)) {
+      const defaultTex =
+        type === 'rollup_2'
+          ? defaultMockupTextures.rollup_2
+          : seqNum % 2 === 0
+            ? defaultMockupTextures.rollup_2
+            : defaultMockupTextures.rollup_1;
+      artworkMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.42,
+        map: defaultTex || null,
+      });
+      built = buildRollUpMesh(artworkMat, sharedMats);
     } else if (type === 'board_660') {
-      built = buildWallBoard660Mesh(graphicMats.board_660, sharedMats);
+      artworkMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.45,
+        map: defaultMockupTextures.board_660 || null,
+      });
+      built = buildWallBoard660Mesh(artworkMat, sharedMats);
     } else if (type === 'carpet_red') {
       built = buildRedCarpetMesh(sharedMats);
     } else {
@@ -1179,10 +1190,10 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       wrapper.add(ring);
     }
 
-    // Slight stagger if multiple items of the same type are added without explicit coordinates
-    const sameCount = Array.from(items.values()).filter((it) => it.type === type).length;
-    const rawX = def.fixed ? 0 : opts.x !== undefined ? opts.x : def.defaultPos.x + (sameCount % 3) * 0.42;
-    const rawZ = def.fixed ? 0 : opts.z !== undefined ? opts.z : def.defaultPos.z + (sameCount % 3) * 0.42;
+    // Stagger placement cleanly for 1, 2, 3, 4, 5...
+    const sameIdx = seqNum - 1;
+    const rawX = def.fixed ? 0 : opts.x !== undefined ? opts.x : def.defaultPos.x - (sameIdx % 4) * 0.55;
+    const rawZ = def.fixed ? 0 : opts.z !== undefined ? opts.z : def.defaultPos.z + Math.floor(sameIdx / 4) * 0.65;
     const clamped = def.fixed ? { x: 0, z: 0 } : clampPosition(rawX, rawZ);
     const rotDeg = def.fixed ? 0 : opts.rotDeg !== undefined ? opts.rotDeg : def.defaultRotDeg;
 
@@ -1198,17 +1209,25 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
 
     rootGroup.add(wrapper);
 
+    const label = def.singleton ? def.shortLabel : `${def.shortLabel} #${seqNum}`;
     const record = {
       id,
       type,
-      label: def.singleton ? def.shortLabel : `${def.shortLabel} #${sameCount + 1}`,
+      seqNum,
+      label,
       group: wrapper,
       ring,
       rotDeg: ((rotDeg % 360) + 360) % 360,
       locked: Boolean(opts.locked),
       fixed: Boolean(def.fixed),
+      artworkMat,
+      artwork: null,
     };
     items.set(id, record);
+
+    if (opts.artwork && opts.artwork.dataUrl) {
+      applySavedArtworkToRecord(record, opts.artwork);
+    }
 
     if (opts.select !== false && !def.fixed) {
       selectItem(id);
@@ -1328,25 +1347,51 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   }
 
   function serializeItems() {
-    return Array.from(items.values()).map((rec) => ({
-      type: rec.type,
-      x: Number(rec.group.position.x.toFixed(3)),
-      z: Number(rec.group.position.z.toFixed(3)),
-      rotDeg: rec.rotDeg,
-      locked: Boolean(rec.locked),
-    }));
+    return Array.from(items.values()).map((rec) => {
+      const obj = {
+        type: rec.type,
+        seqNum: rec.seqNum,
+        x: Number(rec.group.position.x.toFixed(3)),
+        z: Number(rec.group.position.z.toFixed(3)),
+        rotDeg: rec.rotDeg,
+        locked: Boolean(rec.locked),
+      };
+      if (rec.artwork && rec.artwork.dataUrl) {
+        obj.artwork = {
+          name: rec.artwork.name,
+          origW: rec.artwork.origW,
+          origH: rec.artwork.origH,
+          dataUrl: rec.artwork.dataUrl,
+        };
+      }
+      return obj;
+    });
   }
 
-  function loadLayout(layoutArr) {
+  async function loadLayout(layoutArr, legacyArtworksMap = null) {
     clearAll();
+    const legacyMap = legacyArtworksMap && typeof legacyArtworksMap === 'object' ? legacyArtworksMap : {};
+    const pendingArtLoads = [];
+
     for (const entry of layoutArr || []) {
-      addItem(entry.type, {
+      const rec = addItem(entry.type, {
+        seqNum: entry.seqNum,
         x: entry.x,
         z: entry.z,
         rotDeg: entry.rotDeg,
         locked: Boolean(entry.locked),
         select: false,
       });
+      if (!rec) continue;
+
+      // Per-item artwork takes priority; fallback cleanly to legacy version-level artworks map!
+      const art = entry.artwork || legacyMap[entry.type] || null;
+      if (art && art.dataUrl) {
+        pendingArtLoads.push(applySavedArtworkToRecord(rec, art));
+      }
+    }
+    if (pendingArtLoads.length > 0) {
+      await Promise.all(pendingArtLoads);
     }
     selectItem(null);
   }
@@ -1471,16 +1516,6 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     }
   }
 
-  function serializeArtworks() {
-    const out = {};
-    for (const [k, v] of Object.entries(customArtworks)) {
-      if (v && v.dataUrl) {
-        out[k] = { name: v.name, origW: v.origW, origH: v.origH, dataUrl: v.dataUrl };
-      }
-    }
-    return out;
-  }
-
   async function saveVersion(nameInput = '') {
     const now = new Date();
     const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
@@ -1492,7 +1527,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
       createdAt: now.toISOString(),
       device,
       items: serializeItems(),
-      artworks: serializeArtworks(),
+      artworks: {},
     };
 
     cachedVersions = [version, ...cachedVersions].slice(0, 25);
@@ -1545,7 +1580,6 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   async function restoreVersionById(versionId) {
     if (versionId === '__v1_original__') {
       clearAll();
-      await restoreArtworksMap({});
       appendLocalAndCloudLog('restore', 'กู้คืนเป็น v1 — ห้องเปล่าดั้งเดิม');
       return true;
     }
@@ -1556,8 +1590,7 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     }
     const found = cachedVersions.find((v) => v.id === versionId);
     if (!found) return false;
-    loadLayout(found.items);
-    await restoreArtworksMap(found.artworks || {});
+    await loadLayout(found.items, found.artworks || null);
     appendLocalAndCloudLog('restore', `กู้คืนเวอร์ชัน "${found.name}"`);
     return true;
   }
@@ -1726,50 +1759,44 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
   function getSummary() {
     const sel = getSelected();
     const hasCarpet = Array.from(items.values()).some((r) => r.type === 'carpet_red');
+    const artworkItems = Array.from(items.values())
+      .filter((r) => Boolean(r.artworkMat))
+      .map((r) => ({
+        id: r.id,
+        type: r.type,
+        seqNum: r.seqNum,
+        label: r.label,
+        artwork: r.artwork
+          ? {
+              name: r.artwork.name,
+              origW: r.artwork.origW,
+              origH: r.artwork.origH,
+              dataUrl: r.artwork.dataUrl,
+            }
+          : null,
+      }));
     return {
       globalLocked,
       hasCarpet,
       syncStatus,
-      artworks: {
-        rollup_1: customArtworks.rollup_1
-          ? {
-              name: customArtworks.rollup_1.name,
-              origW: customArtworks.rollup_1.origW,
-              origH: customArtworks.rollup_1.origH,
-              dataUrl: customArtworks.rollup_1.dataUrl,
-            }
-          : null,
-        rollup_2: customArtworks.rollup_2
-          ? {
-              name: customArtworks.rollup_2.name,
-              origW: customArtworks.rollup_2.origW,
-              origH: customArtworks.rollup_2.origH,
-              dataUrl: customArtworks.rollup_2.dataUrl,
-            }
-          : null,
-        board_660: customArtworks.board_660
-          ? {
-              name: customArtworks.board_660.name,
-              origW: customArtworks.board_660.origW,
-              origH: customArtworks.board_660.origH,
-              dataUrl: customArtworks.board_660.dataUrl,
-            }
-          : null,
-      },
+      artworkItems,
       items: Array.from(items.values()).map((r) => ({
         id: r.id,
         type: r.type,
+        seqNum: r.seqNum,
         label: r.label,
         x: r.group.position.x,
         z: r.group.position.z,
         rotDeg: r.rotDeg,
         locked: r.locked,
         fixed: r.fixed,
+        hasCustomArtwork: Boolean(r.artwork),
       })),
       selected: sel
         ? {
             id: sel.id,
             type: sel.type,
+            seqNum: sel.seqNum,
             label: sel.label,
             x: sel.group.position.x,
             z: sel.group.position.z,
@@ -1800,8 +1827,8 @@ export function createExhibitionManager({ scene, camera, renderer, controls, onC
     deleteSelected,
     clearAll,
     applyRecommendedPreset,
-    uploadCustomArtwork,
-    resetArtworkToMockup,
+    uploadCustomArtworkForItem,
+    resetItemArtworkToMockup,
     syncFromCloud,
     exportLogsJson,
     saveVersion,

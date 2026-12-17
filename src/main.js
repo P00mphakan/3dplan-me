@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildRoomScene, ROOM } from './roomBuilder.js';
-import { createExhibitionManager, ARTWORK_SPECS } from './exhibitionManager.js';
+import { createExhibitionManager, getArtworkSpecForType } from './exhibitionManager.js';
 import { hydrateLucideIcons, createLucideIcon } from './icons.js';
 
 // Hydrate all static Lucide SVG icons before wiring controls
@@ -380,8 +380,10 @@ const exSyncText = document.getElementById('ex-sync-text');
 const exLogCount = document.getElementById('ex-log-count');
 const exLogsList = document.getElementById('ex-logs-list');
 
-// Drag & Drop Upload Card elements
-let activeUploadSlot = 'rollup_1';
+// Drag & Drop Upload Card elements (Per-Item Dynamic Tabs!)
+let activeUploadItemId = null;
+const exSlotTabs = document.getElementById('ex-slot-tabs');
+const exDzNoItems = document.getElementById('ex-dz-no-items');
 const exDropzone = document.getElementById('ex-dropzone');
 const exDropzoneInput = document.getElementById('ex-dropzone-input');
 const exDzEmpty = document.getElementById('ex-dz-empty');
@@ -392,12 +394,6 @@ const exDzPreviewName = document.getElementById('ex-dz-preview-name');
 const exDzPreviewDims = document.getElementById('ex-dz-preview-dims');
 const btnDzChange = document.getElementById('btn-dz-change');
 const btnDzReset = document.getElementById('btn-dz-reset');
-
-const DEFAULT_TILE_THUMBS = {
-  rollup_1: './assets/rollup_cover.jpg',
-  rollup_2: './assets/rollup_cover.jpg',
-  board_660: './assets/building.jpg',
-};
 
 function setLockIcons(btnEl, locked) {
   const openSvg = btnEl.querySelector('.icon-unlocked');
@@ -569,20 +565,18 @@ function renderExhibitionUI(summary) {
     exVersionsList.appendChild(row);
   }
 
-  // Update 2x2 tile thumbnails & Drag-Drop Upload Card preview
-  if (summary.artworks) {
-    for (const slot of ['rollup_1', 'rollup_2', 'board_660']) {
-      const art = summary.artworks[slot];
-      const dot = document.getElementById(`slot-dot-${slot}`);
-      if (dot) dot.hidden = !art;
+  // Update Dynamic Per-Item Upload Tabs & Dropzone Preview
+  const artworkItems = Array.isArray(summary.artworkItems) ? summary.artworkItems : [];
 
-      const tileImg = document.getElementById(`tile-thumb-${slot}`);
-      if (tileImg) {
-        tileImg.src = art?.dataUrl || DEFAULT_TILE_THUMBS[slot];
-      }
-    }
-    renderActiveDropzone(summary.artworks);
+  // Auto-focus upload tab on the currently selected item if it supports artwork
+  if (summary.selected && artworkItems.some((a) => a.id === summary.selected.id)) {
+    activeUploadItemId = summary.selected.id;
+  } else if (!artworkItems.some((a) => a.id === activeUploadItemId)) {
+    activeUploadItemId = artworkItems[0]?.id || null;
   }
+
+  renderDynamicUploadTabs(artworkItems);
+  renderActiveDropzone(artworkItems);
 
   // Update Cloud Sync status & Shared Activity Logs
   if (summary.syncStatus && exSyncPill) {
@@ -684,19 +678,61 @@ btnExLockItem.addEventListener('click', () => {
   exhibition.toggleSelectedLocked();
 });
 
-// Strict-ratio Drag-and-Drop Custom Artwork Upload Card (Roll-Up 80x200 & Backdrop 650x240)
-function renderActiveDropzone(artworksMap) {
-  const spec = ARTWORK_SPECS[activeUploadSlot];
-  const art = artworksMap ? artworksMap[activeUploadSlot] : null;
-  if (spec && exDzSpec) {
-    exDzSpec.textContent = `${spec.label} · สัดส่วน ${spec.cmText} (${spec.ratioText}) เท่านั้น · ≤ 10 MB`;
+// Strict-ratio Per-Item Drag-and-Drop Custom Artwork Upload Card (Roll-Up #1,#2,#3... & Backdrop #1...)
+function renderDynamicUploadTabs(artworkItems) {
+  exSlotTabs.innerHTML = '';
+  if (!artworkItems || artworkItems.length === 0) {
+    exSlotTabs.hidden = true;
+    return;
   }
-  if (art && art.dataUrl) {
+  exSlotTabs.hidden = false;
+  for (const item of artworkItems) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isActive = item.id === activeUploadItemId;
+    btn.className = `ex-slot-tab${isActive ? ' is-active' : ''}`;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(isActive));
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = item.label;
+    btn.appendChild(labelSpan);
+
+    if (item.artwork) {
+      const dot = document.createElement('span');
+      dot.className = 'slot-dot';
+      btn.appendChild(dot);
+    }
+
+    btn.addEventListener('click', () => {
+      activeUploadItemId = item.id;
+      exUploadFeedback.hidden = true;
+      exhibition.selectItem(item.id);
+    });
+    exSlotTabs.appendChild(btn);
+  }
+}
+
+function renderActiveDropzone(artworkItems) {
+  const activeItem = (artworkItems || []).find((it) => it.id === activeUploadItemId) || null;
+  if (!activeItem) {
+    exDzNoItems.hidden = false;
+    exDropzone.hidden = true;
+    return;
+  }
+
+  exDzNoItems.hidden = true;
+  exDropzone.hidden = false;
+  const spec = getArtworkSpecForType(activeItem.type);
+  if (spec && exDzSpec) {
+    exDzSpec.textContent = `${activeItem.label} · สัดส่วน ${spec.cmText} (${spec.ratioText}) เท่านั้น · ≤ 10 MB`;
+  }
+  if (activeItem.artwork && activeItem.artwork.dataUrl) {
     exDzEmpty.hidden = true;
     exDzPreview.hidden = false;
-    exDzPreviewImg.src = art.dataUrl;
-    exDzPreviewName.textContent = art.name;
-    exDzPreviewDims.textContent = `${art.origW}×${art.origH} px · ตรงสัดส่วน ${spec.cmText}`;
+    exDzPreviewImg.src = activeItem.artwork.dataUrl;
+    exDzPreviewName.textContent = `${activeItem.label}: ${activeItem.artwork.name}`;
+    exDzPreviewDims.textContent = `${activeItem.artwork.origW}×${activeItem.artwork.origH} px · ตรงสัดส่วน ${spec.cmText}`;
   } else {
     exDzEmpty.hidden = false;
     exDzPreview.hidden = true;
@@ -711,27 +747,14 @@ function showUploadFeedback(msg, isError) {
 }
 
 async function handleArtworkFile(file) {
-  if (!file) return;
-  const result = await exhibition.uploadCustomArtwork(activeUploadSlot, file);
+  if (!file || !activeUploadItemId) return;
+  const result = await exhibition.uploadCustomArtworkForItem(activeUploadItemId, file);
   if (result.ok) {
     showUploadFeedback(result.info, false);
   } else {
     showUploadFeedback(result.error, true);
   }
 }
-
-document.querySelectorAll('[data-slot-tab]').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    activeUploadSlot = tab.getAttribute('data-slot-tab');
-    document.querySelectorAll('[data-slot-tab]').forEach((t) => {
-      const active = t === tab;
-      t.classList.toggle('is-active', active);
-      t.setAttribute('aria-selected', String(active));
-    });
-    exUploadFeedback.hidden = true;
-    renderActiveDropzone(exhibition.getSummary().artworks);
-  });
-});
 
 exDropzone.addEventListener('click', (e) => {
   if (e.target.closest('button')) return;
@@ -779,8 +802,9 @@ btnDzChange.addEventListener('click', (e) => {
 
 btnDzReset.addEventListener('click', (e) => {
   e.stopPropagation();
-  exhibition.resetArtworkToMockup(activeUploadSlot);
-  showUploadFeedback('คืนค่าเป็นภาพ Mockup ตั้งต้นแล้ว', false);
+  if (!activeUploadItemId) return;
+  exhibition.resetItemArtworkToMockup(activeUploadItemId);
+  showUploadFeedback('คืนค่าเป็นภาพ Mockup ตั้งต้นเฉพาะชิ้นนี้แล้ว', false);
 });
 
 document.getElementById('btn-ex-sync').addEventListener('click', () => {

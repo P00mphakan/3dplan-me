@@ -27,7 +27,7 @@
           <div class="brand-text">
             <div class="brand-title-row">
               <h1>3D Room Perspective</h1>
-              <span class="app-ver-pill">v1.5</span>
+              <span class="app-ver-pill">v1.5.7</span>
             </div>
             <p class="subtitle">ยาว 860 ซม. (660 + 200) · กว้าง 540 ซม. · สูง 300 ซม.</p>
           </div>
@@ -37,14 +37,14 @@
           <button
             id="btn-lock-all"
             type="button"
-            class="icon-pill icon-pill-lock"
+            class="icon-pill icon-pill-lock is-locked"
             aria-label="ล็อกหรือปลดล็อกชิ้นงานทั้งหมดเพื่อป้องกันการเลื่อนโดนตอนหมุนมุมมอง"
-            aria-pressed="false"
-            title="ล็อกชิ้นงานทั้งหมด (ป้องกันเมาส์โดนตอนหมุนมุมมอง)"
+            aria-pressed="true"
+            title="ปลดล็อกชิ้นงานทั้งหมดเพื่อให้ลากปรับตำแหน่งได้"
           >
-            <i data-lucide="lock-open" data-size="18" class="icon-unlocked"></i>
-            <i data-lucide="lock" data-size="18" class="icon-locked" hidden></i>
-            <span id="btn-lock-all-label" class="btn-label">ปลดล็อก</span>
+            <i data-lucide="lock-open" data-size="18" class="icon-unlocked" hidden></i>
+            <i data-lucide="lock" data-size="18" class="icon-locked"></i>
+            <span id="btn-lock-all-label" class="btn-label">ล็อกแล้ว</span>
           </button>
 
           <button
@@ -209,12 +209,12 @@
         </div>
 
         <div class="ex-lock-banner">
-          <button type="button" id="btn-ex-lock-toggle" class="ex-lock-toggle-btn" aria-pressed="false">
-            <i data-lucide="lock-open" data-size="18" class="icon-unlocked"></i>
-            <i data-lucide="lock" data-size="18" class="icon-locked" hidden></i>
+          <button type="button" id="btn-ex-lock-toggle" class="ex-lock-toggle-btn is-locked" aria-pressed="true">
+            <i data-lucide="lock-open" data-size="18" class="icon-unlocked" hidden></i>
+            <i data-lucide="lock" data-size="18" class="icon-locked"></i>
             <span class="ex-lock-text">
-              <strong id="ex-lock-status">สถานะ: ปลดล็อก (ลากขยับชิ้นงานได้)</strong>
-              <small id="ex-lock-sub">คลิกเพื่อล็อกทั้งหมด ป้องกันเมาส์เลื่อนโดนตอนหมุนห้อง</small>
+              <strong id="ex-lock-status">สถานะ: ล็อกชิ้นงานทั้งหมดแล้ว</strong>
+              <small id="ex-lock-sub">หมุนดูห้องได้อย่างอิสระ เมาส์จะไม่เลื่อนโดนชิ้นงาน · คลิกเพื่อปลดล็อก</small>
             </span>
           </button>
         </div>
@@ -243,8 +243,8 @@
                 <span class="ex-tile-plus"><i data-lucide="plus" data-size="13" data-stroke="2.5"></i></span>
               </div>
               <div class="ex-tile-meta">
-                <strong>Roll-Up 1</strong>
-                <small>อาคารฯ · 80×200</small>
+                <strong>Roll-Up</strong>
+                <small>80×200 · แยกภาพ #1,2,3...</small>
               </div>
             </button>
 
@@ -343,26 +343,17 @@
           <div id="ex-items-list" class="ex-items-list"></div>
         </section>
 
-        <!-- Modern Drag-and-Drop Dashed Upload Card + Live Preview -->
-        <section class="ex-section ex-upload-section" aria-label="อัปโหลดภาพออกแบบจริงแทน Mockup">
-          <h3 class="ex-section-title">อัปโหลดภาพออกแบบจริง (ล็อกสัดส่วน)</h3>
+        <!-- Modern Drag-and-Drop Dashed Upload Card + Per-Item Live Preview -->
+        <section class="ex-section ex-upload-section" aria-label="อัปโหลดภาพออกแบบจริงแยกเฉพาะชิ้น">
+          <h3 class="ex-section-title">อัปโหลดภาพออกแบบจริง (แยกแต่ละชิ้น)</h3>
 
-          <div class="ex-slot-tabs" role="tablist" aria-label="เลือกโครงที่ต้องการเปลี่ยนภาพ">
-            <button type="button" class="ex-slot-tab is-active" role="tab" aria-selected="true" data-slot-tab="rollup_1">
-              <span>Roll-Up 1</span>
-              <span class="slot-dot" id="slot-dot-rollup_1" hidden></span>
-            </button>
-            <button type="button" class="ex-slot-tab" role="tab" aria-selected="false" data-slot-tab="rollup_2">
-              <span>Roll-Up 2</span>
-              <span class="slot-dot" id="slot-dot-rollup_2" hidden></span>
-            </button>
-            <button type="button" class="ex-slot-tab" role="tab" aria-selected="false" data-slot-tab="board_660">
-              <span>Backdrop 660</span>
-              <span class="slot-dot" id="slot-dot-board_660" hidden></span>
-            </button>
-          </div>
+          <div id="ex-slot-tabs" class="ex-slot-tabs ex-slot-tabs-dynamic" role="tablist" aria-label="เลือกชิ้นงานที่ต้องการเปลี่ยนภาพ"></div>
 
           <div id="ex-upload-feedback" class="ex-upload-feedback" hidden role="status" aria-live="polite"></div>
+
+          <div id="ex-dz-no-items" class="ex-dz-no-items" hidden>
+            ยังไม่มี Roll-Up หรือ บอร์ดไวนิล 660 ในห้อง — คลิกเพิ่มชิ้นงานด้านบนก่อน เพื่อเปลี่ยนภาพแยกแต่ละชิ้น (#1, #2, #3...)
+          </div>
 
           <div id="ex-dropzone" class="ex-dropzone" tabindex="0" role="button" aria-label="ลากภาพมาวาง หรือคลิกเพื่ออัปโหลดภาพออกแบบจริง">
             <input id="ex-dropzone-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
