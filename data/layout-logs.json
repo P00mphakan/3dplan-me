@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T17:56:35.363Z",
+  "updatedAt": "2026-12-17T18:26:39.037Z",
+  "pinnedVersionId": null,
   "versions": [
     {
       "id": "ver_1797527498364",
@@ -885,6 +886,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_9e428c80-8fe3-47b5-9f3b-0ef6cba5662a",
+      "timestamp": "2026-12-17T18:26:39.037Z",
+      "action": "restore",
+      "device": "iOS",
+      "summary": "กู้คืนเวอร์ชัน \"เวอร์ชัน 4 (13 ชิ้น · 00:11)\""
+    },
     {
       "id": "log_92e61bbd-7f84-47d0-81fe-474e5ce1df12",
       "timestamp": "2026-12-17T17:56:35.363Z",
