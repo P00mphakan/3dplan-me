@@ -1,8 +1,15 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T16:44:27.217Z",
+  "updatedAt": "2026-12-17T16:45:02.177Z",
   "versions": [],
   "logs": [
+    {
+      "id": "log_1797525902177",
+      "timestamp": "2026-12-17T16:45:02.177Z",
+      "action": "upload_artwork",
+      "device": "Mac",
+      "summary": "อัปโหลดภาพจริง Roll-Up 1: roll up-04.jpg (2268×5670 px)"
+    },
     {
       "id": "log_1797525867217",
       "timestamp": "2026-12-17T16:44:27.217Z",
