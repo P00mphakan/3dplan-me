@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-15T16:10:36.825Z",
+  "updatedAt": "2026-12-17T03:38:27.613Z",
   "versions": [
     {
       "id": "ver_1797348965625",
@@ -220,6 +220,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_1797478707613",
+      "timestamp": "2026-12-17T03:38:27.613Z",
+      "action": "restore",
+      "device": "iOS",
+      "summary": "กู้คืนเวอร์ชัน \"pluk 01\""
+    },
     {
       "id": "log_1797351036825",
       "timestamp": "2026-12-15T16:10:36.825Z",
