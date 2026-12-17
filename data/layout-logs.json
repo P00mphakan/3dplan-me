@@ -1,8 +1,15 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T15:47:54.367Z",
+  "updatedAt": "2026-12-17T16:26:10.616Z",
   "versions": [],
   "logs": [
+    {
+      "id": "log_1797524770616",
+      "timestamp": "2026-12-17T16:26:10.616Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเวอร์ชัน \"last ver\""
+    },
     {
       "id": "log_1797522474367",
       "timestamp": "2026-12-17T15:47:54.367Z",
