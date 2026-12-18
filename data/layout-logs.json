@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-18T01:09:04.145Z",
+  "updatedAt": "2026-12-18T05:02:40.705Z",
   "pinnedVersionId": "ver_1797527498364",
   "versions": [
     {
@@ -743,6 +743,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_31205873-13c2-4834-b5e1-bbf448c5905b",
+      "timestamp": "2026-12-18T05:02:40.705Z",
+      "action": "upload_artwork",
+      "device": "Mac",
+      "summary": "อัปโหลดภาพจริง Roll-Up #4: roll up3-03.jpg (2269×5670 px)"
+    },
     {
       "id": "log_e7b2b44d-0fd3-4ffa-b4d3-6bf1720e1de2",
       "timestamp": "2026-12-18T01:09:04.145Z",
