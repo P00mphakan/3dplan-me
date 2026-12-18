@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T18:29:07.227Z",
+  "updatedAt": "2026-12-18T01:09:02.993Z",
   "pinnedVersionId": "ver_1797527498364",
   "versions": [
     {
@@ -743,6 +743,13 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_37fa898e-dc87-49c8-a3d5-a9291452ed3b",
+      "timestamp": "2026-12-18T01:09:02.993Z",
+      "action": "restore",
+      "device": "Mac",
+      "summary": "กู้คืนเวอร์ชัน \"last\""
+    },
     {
       "id": "log_6867d7ba-904d-4d3e-b0bf-0119d8cfa527",
       "timestamp": "2026-12-17T18:29:07.227Z",
