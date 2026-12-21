@@ -226,7 +226,7 @@ async function fetchLegacySeedArtwork(cfg, filename) {
 // VERCEL BLOB STORAGE BACKEND (Primary — zero token expiry, instant sync)
 // =========================================================================
 
-async function readBlobStore(cfg) {
+async function readBlobStore(cfg, opts = {}) {
   let blobRes = null;
   try {
     blobRes = await blobGet(BLOB_STORE_PATH, {
@@ -269,9 +269,21 @@ async function readBlobStore(cfg) {
     throw makeHttpError(500, 'Stored layout log data is corrupted');
   }
 
+  // Note: public blobGet() returns a CDN HTTP ETag which may not match the Blob API origin ETag.
+  // For writes, fetch the authoritative origin ETag via blobHead() so `ifMatch` works accurately.
+  let originEtag = null;
+  if (opts.forWrite) {
+    try {
+      const meta = await blobHead(BLOB_STORE_PATH, { token: cfg.blobToken });
+      originEtag = meta?.etag || null;
+    } catch {
+      originEtag = null;
+    }
+  }
+
   return {
     data: normalizeStore(parsed),
-    sha: blobRes.blob?.etag || null,
+    sha: originEtag,
     writable: true,
     storage: 'vercel-blob',
   };
@@ -592,8 +604,8 @@ async function writeGitHubFile(cfg, data, sha, commitMessage) {
 // UNIFIED STORAGE DISPATCHERS
 // =========================================================================
 
-async function readStore(cfg) {
-  return useBlobStorage(cfg) ? readBlobStore(cfg) : readGitHubFile(cfg);
+async function readStore(cfg, opts = {}) {
+  return useBlobStorage(cfg) ? readBlobStore(cfg, opts) : readGitHubFile(cfg);
 }
 
 async function writeStore(cfg, data, sha, commitMessage) {
@@ -944,7 +956,7 @@ export default async function handler(req, res) {
         );
 
         const savedData = await withShaRetry(async () => {
-          const { data, sha } = await readStore(cfg);
+          const { data, sha } = await readStore(cfg, { forWrite: true });
           data.versions = [
             sanitizedVersion,
             ...data.versions.filter((x) => x.id !== sanitizedVersion.id),
@@ -981,7 +993,7 @@ export default async function handler(req, res) {
         }
 
         const savedData = await withShaRetry(async () => {
-          const { data, sha } = await readStore(cfg);
+          const { data, sha } = await readStore(cfg, { forWrite: true });
           let logSummary = 'ยกเลิกการปักหมุดเวอร์ชันค่าเริ่มต้น';
           let logAction = 'unpin_version';
 
@@ -1022,7 +1034,7 @@ export default async function handler(req, res) {
         const summary = String(body.summary).slice(0, 200);
 
         const savedData = await withShaRetry(async () => {
-          const { data, sha } = await readStore(cfg);
+          const { data, sha } = await readStore(cfg, { forWrite: true });
           data.logs.unshift({
             id: generateId('log'),
             timestamp: nowIso,
@@ -1057,7 +1069,7 @@ export default async function handler(req, res) {
       const device = String(rawDevice || 'Web').slice(0, 40);
 
       const updatedData = await withShaRetry(async () => {
-        const { data, sha } = await readStore(cfg);
+        const { data, sha } = await readStore(cfg, { forWrite: true });
         const removed = data.versions.find((v) => v.id === id);
         const clearedPin = data.pinnedVersionId === id;
         if (!removed && !clearedPin) {
