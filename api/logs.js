@@ -1,17 +1,31 @@
 /**
  * Vercel Serverless API for Cross-Device Shared Exhibition Layout Logs & Versions.
- * Persists metadata to `data/layout-logs.json` and deduplicated artwork binaries to
- * `data/artworks/art_<sha256_16>.<ext>` in the connected GitHub repository using:
- *   - GITHUB_TOKEN (required for writing/saving from any device)
- *   - GITHUB_OWNER (defaults to "P00mphakan")
- *   - GITHUB_REPO  (defaults to "3dplan-me")
- *   - GITHUB_BRANCH (defaults to "main")
+ *
+ * Storage Backends (in priority order):
+ * 1. Vercel Blob (`BLOB_READ_WRITE_TOKEN`) — Primary permanent cloud storage:
+ *    - Stores layout JSON at `layout-logs.json` (read with `useCache: false`, written with ETag `ifMatch` concurrency)
+ *    - Stores deduplicated artwork binaries at `artworks/art_<sha256_16>.<ext>`
+ *    - Automatically seeds existing versions & artworks from the public GitHub repo on first access
+ * 2. GitHub Contents API fallback (`GITHUB_TOKEN` / public repo read fallback):
+ *    - Used only if Vercel Blob is not configured
+ *    - Automatically retries unauthenticated public reads if `GITHUB_TOKEN` is expired/revoked (401)
  */
 
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  get as blobGet,
+  put as blobPut,
+  head as blobHead,
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+} from '@vercel/blob';
 
 const FILE_PATH = 'data/layout-logs.json';
 const ARTWORKS_DIR = 'data/artworks';
+const BLOB_STORE_PATH = 'layout-logs.json';
+const BLOB_ARTWORKS_PREFIX = 'artworks/';
 const GITHUB_TIMEOUT_MS = 9000;
 const MAX_ARTWORK_BYTES = 4 * 1024 * 1024;
 const MAX_SHA_RETRY_ATTEMPTS = 4;
@@ -49,6 +63,13 @@ function isAllowedOrigin(origin, req) {
   if (host && (origin === `https://${host}` || origin === `http://${host}`)) {
     return true;
   }
+  const forwardedHost = req.headers?.['x-forwarded-host'];
+  if (
+    forwardedHost &&
+    (origin === `https://${forwardedHost}` || origin === `http://${forwardedHost}`)
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -73,11 +94,16 @@ function makeHttpError(status, message) {
 
 function getRepoConfig() {
   return {
+    blobToken: process.env.BLOB_READ_WRITE_TOKEN || '',
     token: process.env.GITHUB_TOKEN || '',
     owner: process.env.GITHUB_OWNER || 'P00mphakan',
     repo: process.env.GITHUB_REPO || '3dplan-me',
     branch: process.env.GITHUB_BRANCH || 'main',
   };
+}
+
+function useBlobStorage(cfg) {
+  return Boolean(cfg.blobToken);
 }
 
 function defaultStore() {
@@ -90,14 +116,30 @@ function defaultStore() {
   };
 }
 
-function makeGitHubHeaders(cfg, accept = 'application/vnd.github+json', extra = {}) {
+function normalizeStore(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw makeHttpError(500, 'Stored layout log data is invalid');
+  }
+  return {
+    schemaVersion: 1,
+    updatedAt: parsed.updatedAt || new Date().toISOString(),
+    pinnedVersionId:
+      typeof parsed.pinnedVersionId === 'string' && SAFE_ID_RE.test(parsed.pinnedVersionId)
+        ? parsed.pinnedVersionId
+        : null,
+    versions: Array.isArray(parsed.versions) ? parsed.versions : [],
+    logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+  };
+}
+
+function makeGitHubHeaders(cfg, accept = 'application/vnd.github+json', extra = {}, useAuth = true) {
   const headers = {
     Accept: accept,
     'User-Agent': '3dplan-me-vercel-api',
     'Cache-Control': 'no-cache',
     ...extra,
   };
-  if (cfg.token) {
+  if (useAuth && cfg.token) {
     headers.Authorization = `Bearer ${cfg.token}`;
   }
   return headers;
@@ -121,15 +163,245 @@ function generateId(prefix) {
   return `${prefix}_${crypto.randomUUID()}`;
 }
 
+// =========================================================================
+// LEGACY SEED HELPERS (migrate existing GitHub/bundled data into Blob once)
+// =========================================================================
+
+async function fetchLegacySeedStore(cfg) {
+  // 1. Try public GitHub raw first so we always capture the very latest committed versions
+  const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${encodeURIComponent(cfg.branch)}/${FILE_PATH}`;
+  try {
+    const res = await fetch(rawUrl, {
+      headers: { 'User-Agent': '3dplan-me-vercel-api', 'Cache-Control': 'no-cache' },
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    });
+    if (res.ok) {
+      const parsed = await res.json();
+      return normalizeStore(parsed);
+    }
+  } catch (err) {
+    console.warn('[api/logs] Seed fetch from GitHub raw skipped:', err?.message || err);
+  }
+
+  // 2. Fallback to bundled data/layout-logs.json if present in the deployment bundle
+  try {
+    const localPath = path.resolve(process.cwd(), FILE_PATH);
+    if (fs.existsSync(localPath)) {
+      const parsed = JSON.parse(fs.readFileSync(localPath, 'utf8'));
+      return normalizeStore(parsed);
+    }
+  } catch (err) {
+    console.warn('[api/logs] Seed read from local bundle skipped:', err?.message || err);
+  }
+
+  return defaultStore();
+}
+
+async function fetchLegacySeedArtwork(cfg, filename) {
+  const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${encodeURIComponent(cfg.branch)}/${ARTWORKS_DIR}/${filename}`;
+  try {
+    const res = await fetch(rawUrl, {
+      headers: { 'User-Agent': '3dplan-me-vercel-api' },
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    });
+    if (res.ok) {
+      return Buffer.from(await res.arrayBuffer());
+    }
+  } catch (err) {
+    console.warn('[api/logs] Artwork seed fetch from GitHub raw skipped:', err?.message || err);
+  }
+
+  try {
+    const localPath = path.resolve(process.cwd(), ARTWORKS_DIR, filename);
+    if (fs.existsSync(localPath)) {
+      return fs.readFileSync(localPath);
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+// =========================================================================
+// VERCEL BLOB STORAGE BACKEND (Primary — zero token expiry, instant sync)
+// =========================================================================
+
+async function readBlobStore(cfg) {
+  let blobRes = null;
+  try {
+    blobRes = await blobGet(BLOB_STORE_PATH, {
+      access: 'public',
+      useCache: false,
+      token: cfg.blobToken,
+    });
+  } catch (err) {
+    if (!(err instanceof BlobNotFoundError)) {
+      console.error('[api/logs] Vercel Blob store read failed:', err?.message || err);
+      throw makeHttpError(502, 'Failed to read cloud layout store');
+    }
+  }
+
+  if (!blobRes || blobRes.statusCode !== 200 || !blobRes.stream) {
+    // First-time bootstrap: seed from existing GitHub data/layout-logs.json into Blob
+    const seeded = await fetchLegacySeedStore(cfg);
+    try {
+      const putRes = await blobPut(BLOB_STORE_PATH, JSON.stringify(seeded, null, 2) + '\n', {
+        access: 'public',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: 'application/json; charset=utf-8',
+        cacheControlMaxAge: 60,
+        token: cfg.blobToken,
+      });
+      return { data: seeded, sha: putRes.etag || null, writable: true, storage: 'vercel-blob' };
+    } catch (err) {
+      console.error('[api/logs] Failed to seed initial Blob store:', err?.message || err);
+      return { data: seeded, sha: null, writable: true, storage: 'vercel-blob' };
+    }
+  }
+
+  const rawText = await new Response(blobRes.stream).text();
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    console.error('[api/logs] Failed to parse layout-logs.json from Vercel Blob');
+    throw makeHttpError(500, 'Stored layout log data is corrupted');
+  }
+
+  return {
+    data: normalizeStore(parsed),
+    sha: blobRes.blob?.etag || null,
+    writable: true,
+    storage: 'vercel-blob',
+  };
+}
+
+async function writeBlobStore(cfg, data, etag) {
+  const opts = {
+    access: 'public',
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: 'application/json; charset=utf-8',
+    cacheControlMaxAge: 60,
+    token: cfg.blobToken,
+  };
+  if (etag) {
+    opts.ifMatch = etag;
+  }
+
+  try {
+    return await blobPut(BLOB_STORE_PATH, JSON.stringify(data, null, 2) + '\n', opts);
+  } catch (err) {
+    if (err instanceof BlobPreconditionFailedError) {
+      throw makeHttpError(409, 'Conflict writing layout logs');
+    }
+    console.error('[api/logs] Vercel Blob write failed:', err?.message || err);
+    throw makeHttpError(502, 'Failed to write cloud layout logs');
+  }
+}
+
+async function readBlobArtwork(cfg, filename) {
+  if (!ARTWORK_FILENAME_RE.test(filename)) {
+    throw makeHttpError(400, 'Invalid artwork filename');
+  }
+
+  const blobPath = `${BLOB_ARTWORKS_PREFIX}${filename}`;
+  try {
+    const blobRes = await blobGet(blobPath, {
+      access: 'public',
+      useCache: true,
+      token: cfg.blobToken,
+    });
+    if (blobRes && blobRes.statusCode === 200 && blobRes.stream) {
+      return Buffer.from(await new Response(blobRes.stream).arrayBuffer());
+    }
+  } catch (err) {
+    if (!(err instanceof BlobNotFoundError)) {
+      console.error('[api/logs] Vercel Blob artwork read failed:', err?.message || err);
+      throw makeHttpError(502, 'Failed to fetch artwork');
+    }
+  }
+
+  // Transparently migrate pre-existing GitHub artworks into Vercel Blob on first request
+  const legacyBuf = await fetchLegacySeedArtwork(cfg, filename);
+  if (!legacyBuf) return null;
+
+  try {
+    const ext = filename.split('.').pop().toLowerCase();
+    await blobPut(blobPath, legacyBuf, {
+      access: 'public',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: MIME_BY_EXT[ext] || 'application/octet-stream',
+      cacheControlMaxAge: 31536000,
+      token: cfg.blobToken,
+    });
+  } catch (err) {
+    console.warn('[api/logs] Non-fatal artwork migration cache miss:', err?.message || err);
+  }
+  return legacyBuf;
+}
+
+async function ensureBlobArtworkUploaded(cfg, filename, buf) {
+  const blobPath = `${BLOB_ARTWORKS_PREFIX}${filename}`;
+  try {
+    await blobHead(blobPath, { token: cfg.blobToken });
+    return;
+  } catch (err) {
+    if (!(err instanceof BlobNotFoundError)) {
+      // Proceed to put if head failed transiently
+      console.warn('[api/logs] Blob head check warning:', err?.message || err);
+    }
+  }
+
+  const ext = filename.split('.').pop().toLowerCase();
+  try {
+    await blobPut(blobPath, buf, {
+      access: 'public',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: MIME_BY_EXT[ext] || 'application/octet-stream',
+      cacheControlMaxAge: 31536000,
+      token: cfg.blobToken,
+    });
+  } catch (err) {
+    console.error('[api/logs] Vercel Blob artwork upload failed:', err?.message || err);
+    throw makeHttpError(502, 'Failed to store artwork');
+  }
+}
+
+// =========================================================================
+// GITHUB CONTENTS API FALLBACK BACKEND (used only when Blob is unavailable)
+// =========================================================================
+
 async function readGitHubFile(cfg) {
   const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${FILE_PATH}?ref=${encodeURIComponent(cfg.branch)}`;
-  const res = await fetch(apiUrl, {
-    headers: makeGitHubHeaders(cfg, 'application/vnd.github+json'),
+  let useAuth = Boolean(cfg.token);
+  let res = await fetch(apiUrl, {
+    headers: makeGitHubHeaders(cfg, 'application/vnd.github+json', {}, useAuth),
     signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
   });
 
+  // If GITHUB_TOKEN is expired/revoked (401), gracefully fall back to unauthenticated public read
+  let tokenInvalid = false;
+  if (res.status === 401 && useAuth) {
+    console.warn('[api/logs] GITHUB_TOKEN returned 401; falling back to unauthenticated public read');
+    tokenInvalid = true;
+    useAuth = false;
+    res = await fetch(apiUrl, {
+      headers: makeGitHubHeaders(cfg, 'application/vnd.github+json', {}, false),
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    });
+  }
+
   if (res.status === 404) {
-    return { data: defaultStore(), sha: null };
+    return {
+      data: defaultStore(),
+      sha: null,
+      writable: Boolean(cfg.token) && !tokenInvalid,
+      storage: 'github',
+    };
   }
   if (!res.ok) {
     console.error(`[api/logs] GitHub contents read failed with status ${res.status}`);
@@ -139,15 +411,13 @@ async function readGitHubFile(cfg) {
   const payload = await res.json();
   let decoded;
 
-  // Files > 1 MB on GitHub Contents API return encoding: "none" and empty content;
-  // fall back to the Git Blobs API using payload.sha to fetch the full raw text.
   if (payload.encoding === 'none' || !payload.content) {
     if (!payload.sha) {
       throw makeHttpError(502, 'Layout store metadata missing SHA');
     }
     const blobUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/blobs/${encodeURIComponent(payload.sha)}`;
     const blobRes = await fetch(blobUrl, {
-      headers: makeGitHubHeaders(cfg, 'application/vnd.github.raw+json'),
+      headers: makeGitHubHeaders(cfg, 'application/vnd.github.raw+json', {}, useAuth),
       signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
     });
     if (!blobRes.ok) {
@@ -163,27 +433,15 @@ async function readGitHubFile(cfg) {
   try {
     parsed = JSON.parse(decoded);
   } catch {
-    // NEVER fall back to defaultStore() when a file/sha exists — abort so existing data cannot be wiped.
     console.error('[api/logs] Failed to parse existing layout-logs.json from GitHub');
     throw makeHttpError(500, 'Stored layout log data is corrupted');
   }
 
-  if (!parsed || typeof parsed !== 'object') {
-    throw makeHttpError(500, 'Stored layout log data is invalid');
-  }
-
   return {
-    data: {
-      schemaVersion: 1,
-      updatedAt: parsed.updatedAt || new Date().toISOString(),
-      pinnedVersionId:
-        typeof parsed.pinnedVersionId === 'string' && SAFE_ID_RE.test(parsed.pinnedVersionId)
-          ? parsed.pinnedVersionId
-          : null,
-      versions: Array.isArray(parsed.versions) ? parsed.versions : [],
-      logs: Array.isArray(parsed.logs) ? parsed.logs : [],
-    },
+    data: normalizeStore(parsed),
     sha: payload.sha || null,
+    writable: Boolean(cfg.token) && !tokenInvalid,
+    storage: 'github',
   };
 }
 
@@ -194,24 +452,29 @@ async function readGitHubArtwork(cfg, filename) {
 
   const artPath = `${ARTWORKS_DIR}/${filename}`;
   const rawUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${artPath}?ref=${encodeURIComponent(cfg.branch)}`;
-  const res = await fetch(rawUrl, {
-    headers: makeGitHubHeaders(cfg, 'application/vnd.github.raw+json'),
+  let useAuth = Boolean(cfg.token);
+  let res = await fetch(rawUrl, {
+    headers: makeGitHubHeaders(cfg, 'application/vnd.github.raw+json', {}, useAuth),
     signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
   });
 
-  if (res.status === 404) {
-    return null;
+  if (res.status === 401 && useAuth) {
+    useAuth = false;
+    res = await fetch(rawUrl, {
+      headers: makeGitHubHeaders(cfg, 'application/vnd.github.raw+json', {}, false),
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    });
   }
 
-  // Fallback for > 1 MB binary artworks where raw /contents/ returns 403 too_large
+  if (res.status === 404) return null;
+
   if (res.status === 403) {
     const metaRes = await fetch(rawUrl, {
-      headers: makeGitHubHeaders(cfg, 'application/vnd.github+json'),
+      headers: makeGitHubHeaders(cfg, 'application/vnd.github+json', {}, useAuth),
       signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
     });
     if (metaRes.status === 404) return null;
     if (!metaRes.ok) {
-      console.error(`[api/logs] Artwork metadata read failed with status ${metaRes.status}`);
       throw makeHttpError(502, 'Failed to fetch artwork metadata');
     }
     const meta = await metaRes.json();
@@ -220,12 +483,11 @@ async function readGitHubArtwork(cfg, filename) {
     }
     const blobUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/blobs/${encodeURIComponent(meta.sha)}`;
     const blobRes = await fetch(blobUrl, {
-      headers: makeGitHubHeaders(cfg, 'application/vnd.github.raw+json'),
+      headers: makeGitHubHeaders(cfg, 'application/vnd.github.raw+json', {}, useAuth),
       signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
     });
     if (blobRes.status === 404) return null;
     if (!blobRes.ok) {
-      console.error(`[api/logs] Artwork blob read failed with status ${blobRes.status}`);
       throw makeHttpError(502, 'Failed to fetch artwork blob');
     }
     return Buffer.from(await blobRes.arrayBuffer());
@@ -251,9 +513,9 @@ async function ensureGitHubArtworkUploaded(cfg, filename, buf) {
     signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
   });
 
-  if (checkRes.ok) {
-    // Content-addressed file already exists on GitHub; skip redundant upload
-    return;
+  if (checkRes.ok) return;
+  if (checkRes.status === 401) {
+    throw makeHttpError(503, 'GitHub token expired or invalid');
   }
   if (checkRes.status !== 404) {
     console.error(`[api/logs] Artwork existence check failed with status ${checkRes.status}`);
@@ -275,8 +537,9 @@ async function ensureGitHubArtworkUploaded(cfg, filename, buf) {
   });
 
   if (putRes.ok) return;
-
-  // Handle benign race where another device uploaded the exact same SHA-256 artwork concurrently
+  if (putRes.status === 401) {
+    throw makeHttpError(503, 'GitHub token expired or invalid');
+  }
   if (putRes.status === 409 || putRes.status === 422) {
     const recheckRes = await fetch(checkUrl, {
       headers: makeGitHubHeaders(cfg, 'application/vnd.github+json'),
@@ -288,6 +551,70 @@ async function ensureGitHubArtworkUploaded(cfg, filename, buf) {
   console.error(`[api/logs] Artwork upload failed with status ${putRes.status}`);
   throw makeHttpError(502, 'Failed to store artwork');
 }
+
+async function writeGitHubFile(cfg, data, sha, commitMessage) {
+  if (!cfg.token) {
+    throw makeHttpError(503, 'Cloud storage is not configured for writing');
+  }
+  const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${FILE_PATH}`;
+  const contentBase64 = Buffer.from(JSON.stringify(data, null, 2) + '\n', 'utf8').toString('base64');
+
+  const body = {
+    message: commitMessage,
+    content: contentBase64,
+    branch: cfg.branch,
+  };
+  if (sha) body.sha = sha;
+
+  const res = await fetch(apiUrl, {
+    method: 'PUT',
+    headers: makeGitHubHeaders(cfg, 'application/vnd.github+json', {
+      'Content-Type': 'application/json',
+    }),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+  });
+
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw makeHttpError(503, 'GitHub token expired or invalid');
+    }
+    if (res.status === 409 || res.status === 422) {
+      throw makeHttpError(res.status, 'Conflict writing layout logs');
+    }
+    console.error(`[api/logs] GitHub write failed with status ${res.status}`);
+    throw makeHttpError(502, 'Failed to write layout logs');
+  }
+  return res.json();
+}
+
+// =========================================================================
+// UNIFIED STORAGE DISPATCHERS
+// =========================================================================
+
+async function readStore(cfg) {
+  return useBlobStorage(cfg) ? readBlobStore(cfg) : readGitHubFile(cfg);
+}
+
+async function writeStore(cfg, data, sha, commitMessage) {
+  return useBlobStorage(cfg)
+    ? writeBlobStore(cfg, data, sha)
+    : writeGitHubFile(cfg, data, sha, commitMessage);
+}
+
+async function readArtwork(cfg, filename) {
+  return useBlobStorage(cfg) ? readBlobArtwork(cfg, filename) : readGitHubArtwork(cfg, filename);
+}
+
+async function ensureArtworkUploaded(cfg, filename, buf) {
+  return useBlobStorage(cfg)
+    ? ensureBlobArtworkUploaded(cfg, filename, buf)
+    : ensureGitHubArtworkUploaded(cfg, filename, buf);
+}
+
+// =========================================================================
+// SANITIZATION & VALIDATION
+// =========================================================================
 
 async function externalizeArtworkDataUrl(dataUrl, uploadFn, seenInReq) {
   if (typeof dataUrl !== 'string' || !dataUrl.trim()) {
@@ -525,39 +852,6 @@ async function sanitizeAndExternalizeVersion(rawVersion, device, nowIso, uploadF
   return result;
 }
 
-async function writeGitHubFile(cfg, data, sha, commitMessage) {
-  if (!cfg.token) {
-    throw makeHttpError(503, 'Cloud storage is not configured for writing');
-  }
-  const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${FILE_PATH}`;
-  const contentBase64 = Buffer.from(JSON.stringify(data, null, 2) + '\n', 'utf8').toString('base64');
-
-  const body = {
-    message: commitMessage,
-    content: contentBase64,
-    branch: cfg.branch,
-  };
-  if (sha) body.sha = sha;
-
-  const res = await fetch(apiUrl, {
-    method: 'PUT',
-    headers: makeGitHubHeaders(cfg, 'application/vnd.github+json', {
-      'Content-Type': 'application/json',
-    }),
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
-  });
-
-  if (!res.ok) {
-    if (res.status === 409 || res.status === 422) {
-      throw makeHttpError(res.status, 'Conflict writing layout logs');
-    }
-    console.error(`[api/logs] GitHub write failed with status ${res.status}`);
-    throw makeHttpError(502, 'Failed to write layout logs');
-  }
-  return res.json();
-}
-
 async function withShaRetry(operation, maxAttempts = MAX_SHA_RETRY_ATTEMPTS) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -590,6 +884,7 @@ export default async function handler(req, res) {
   }
 
   const cfg = getRepoConfig();
+  const storageMode = useBlobStorage(cfg) ? 'vercel-blob' : 'github';
 
   try {
     if (req.method === 'GET') {
@@ -599,7 +894,7 @@ export default async function handler(req, res) {
         if (!ARTWORK_FILENAME_RE.test(filename)) {
           return res.status(400).json({ ok: false, error: 'Invalid artwork filename' });
         }
-        const buf = await readGitHubArtwork(cfg, filename);
+        const buf = await readArtwork(cfg, filename);
         if (!buf) {
           return res.status(404).json({ ok: false, error: 'Artwork not found' });
         }
@@ -610,10 +905,11 @@ export default async function handler(req, res) {
         return res.status(200).send(buf);
       }
 
-      const { data } = await readGitHubFile(cfg);
+      const { data, writable, storage } = await readStore(cfg);
       return res.status(200).json({
         ok: true,
-        writable: Boolean(cfg.token),
+        writable,
+        storage,
         ...data,
       });
     }
@@ -644,11 +940,11 @@ export default async function handler(req, res) {
           body.version,
           device,
           nowIso,
-          (filename, buf) => ensureGitHubArtworkUploaded(cfg, filename, buf)
+          (filename, buf) => ensureArtworkUploaded(cfg, filename, buf)
         );
 
         const savedData = await withShaRetry(async () => {
-          const { data, sha } = await readGitHubFile(cfg);
+          const { data, sha } = await readStore(cfg);
           data.versions = [
             sanitizedVersion,
             ...data.versions.filter((x) => x.id !== sanitizedVersion.id),
@@ -663,7 +959,7 @@ export default async function handler(req, res) {
           data.logs = data.logs.slice(0, 80);
           data.updatedAt = nowIso;
 
-          await writeGitHubFile(
+          await writeStore(
             cfg,
             data,
             sha,
@@ -672,7 +968,7 @@ export default async function handler(req, res) {
           return data;
         });
 
-        return res.status(200).json({ ok: true, writable: true, ...savedData });
+        return res.status(200).json({ ok: true, writable: true, storage: storageMode, ...savedData });
       }
 
       if (body.type === 'pin_version') {
@@ -685,7 +981,7 @@ export default async function handler(req, res) {
         }
 
         const savedData = await withShaRetry(async () => {
-          const { data, sha } = await readGitHubFile(cfg);
+          const { data, sha } = await readStore(cfg);
           let logSummary = 'ยกเลิกการปักหมุดเวอร์ชันค่าเริ่มต้น';
           let logAction = 'unpin_version';
 
@@ -709,7 +1005,7 @@ export default async function handler(req, res) {
           data.logs = data.logs.slice(0, 80);
           data.updatedAt = nowIso;
 
-          await writeGitHubFile(
+          await writeStore(
             cfg,
             data,
             sha,
@@ -718,7 +1014,7 @@ export default async function handler(req, res) {
           return data;
         });
 
-        return res.status(200).json({ ok: true, writable: true, ...savedData });
+        return res.status(200).json({ ok: true, writable: true, storage: storageMode, ...savedData });
       }
 
       if (body.type === 'log_event' && body.summary) {
@@ -726,7 +1022,7 @@ export default async function handler(req, res) {
         const summary = String(body.summary).slice(0, 200);
 
         const savedData = await withShaRetry(async () => {
-          const { data, sha } = await readGitHubFile(cfg);
+          const { data, sha } = await readStore(cfg);
           data.logs.unshift({
             id: generateId('log'),
             timestamp: nowIso,
@@ -737,7 +1033,7 @@ export default async function handler(req, res) {
           data.logs = data.logs.slice(0, 80);
           data.updatedAt = nowIso;
 
-          await writeGitHubFile(
+          await writeStore(
             cfg,
             data,
             sha,
@@ -746,7 +1042,7 @@ export default async function handler(req, res) {
           return data;
         });
 
-        return res.status(200).json({ ok: true, writable: true, ...savedData });
+        return res.status(200).json({ ok: true, writable: true, storage: storageMode, ...savedData });
       }
 
       return res.status(400).json({ ok: false, error: 'Invalid payload' });
@@ -761,11 +1057,10 @@ export default async function handler(req, res) {
       const device = String(rawDevice || 'Web').slice(0, 40);
 
       const updatedData = await withShaRetry(async () => {
-        const { data, sha } = await readGitHubFile(cfg);
+        const { data, sha } = await readStore(cfg);
         const removed = data.versions.find((v) => v.id === id);
         const clearedPin = data.pinnedVersionId === id;
         if (!removed && !clearedPin) {
-          // Short-circuit cleanly when ID does not exist so we never create empty commits
           return data;
         }
         data.versions = data.versions.filter((v) => v.id !== id);
@@ -785,7 +1080,7 @@ export default async function handler(req, res) {
         data.logs = data.logs.slice(0, 80);
         data.updatedAt = nowIso;
 
-        await writeGitHubFile(
+        await writeStore(
           cfg,
           data,
           sha,
@@ -794,7 +1089,7 @@ export default async function handler(req, res) {
         return data;
       });
 
-      return res.status(200).json({ ok: true, writable: Boolean(cfg.token), ...updatedData });
+      return res.status(200).json({ ok: true, writable: true, storage: storageMode, ...updatedData });
     }
 
     return res.status(405).json({ ok: false, error: 'Method not allowed' });

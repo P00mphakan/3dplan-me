@@ -2981,6 +2981,93 @@ export function createExhibitionManager({
     };
   }
 
+  async function uploadVersionRecordToCloud(ver) {
+    if (!ver || typeof ver !== 'object') return { ok: false, error: 'ไม่พบข้อมูลรูปแบบ' };
+    const payloadBody = {
+      id: ver.id,
+      name: ver.name,
+      createdAt: ver.createdAt || new Date().toISOString(),
+      device: ver.device || detectDeviceLabel(),
+      items: Array.isArray(ver.items) ? ver.items : [],
+      artworks: ver.artworks && typeof ver.artworks === 'object' ? ver.artworks : {},
+    };
+    if (Array.isArray(ver.cameraBookmarks)) {
+      payloadBody.cameraBookmarks = ver.cameraBookmarks.slice(0, 6);
+    }
+
+    const res = await fetch('/api/logs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'save_version',
+        device: payloadBody.device,
+        version: payloadBody,
+      }),
+    });
+    const data = await parseJsonSafe(res);
+    if (!res.ok || !data?.ok) {
+      return { ok: false, status: res.status, error: data?.error || `HTTP ${res.status}` };
+    }
+    return { ok: true, payload: data };
+  }
+
+  async function uploadLocalVersionToCloud(versionId) {
+    const target = cachedVersions.find((v) => v && v.id === versionId);
+    if (!target) return { ok: false, error: 'ไม่พบรูปแบบที่ต้องการซิงค์' };
+
+    syncStatus = { state: 'syncing', message: `กำลังอัปโหลด "${target.name}" ขึ้น Cloud...` };
+    notify();
+
+    try {
+      const result = await uploadVersionRecordToCloud(target);
+      if (result.ok && result.payload) {
+        const payload = result.payload;
+        if (Array.isArray(payload.versions)) {
+          const cloudVersions = payload.versions.map((v) => ({ ...v, synced: true }));
+          const cloudIds = new Set(cloudVersions.map((v) => v.id));
+          const otherUnsynced = cachedVersions.filter(
+            (v) => v && v.synced === false && v.id !== versionId && !cloudIds.has(v.id)
+          );
+          cachedVersions = [...otherUnsynced, ...cloudVersions].slice(0, 25);
+          writeLocalVersions(cachedVersions);
+        } else {
+          cachedVersions = cachedVersions.map((v) =>
+            v.id === versionId ? { ...v, synced: true } : v
+          );
+          writeLocalVersions(cachedVersions);
+        }
+        if (Array.isArray(payload.logs)) {
+          cachedLogs = payload.logs;
+          writeLocalLogs(cachedLogs);
+        }
+        if (payload.pinnedVersionId !== undefined) {
+          pinnedVersionId = payload.pinnedVersionId || null;
+          writeLocalPinnedVersionId(pinnedVersionId);
+        }
+        syncStatus = {
+          state: 'online',
+          message:
+            payload.mode === 'local'
+              ? 'ซิงค์ไฟล์ Log สำเร็จ (Local)'
+              : 'ซิงค์ขึ้น Cloud แล้ว (เปิดดูได้ทุกเครื่อง)',
+        };
+        notify();
+        return { ok: true };
+      }
+
+      syncStatus = {
+        state: 'local',
+        message: `ยังอัปโหลดขึ้น Cloud ไม่ได้ (${result.error || 'Cloud ไม่พร้อม'})`,
+      };
+      notify();
+      return { ok: false, error: result.error };
+    } catch {
+      syncStatus = { state: 'local', message: 'ไม่สามารถเชื่อมต่อ Cloud ได้ (โหมดออฟไลน์)' };
+      notify();
+      return { ok: false, error: 'เชื่อมต่อ Cloud ไม่สำเร็จ' };
+    }
+  }
+
   async function syncFromCloud() {
     const token = ++syncCloudToken;
     syncStatus = { state: 'syncing', message: 'กำลังดึง Log ล่าสุดจากทุกเครื่อง...' };
@@ -2994,10 +3081,11 @@ export function createExhibitionManager({
         throw new Error(payload?.error || `HTTP ${res.status}`);
       }
 
+      let unsyncedLocal = [];
       if (Array.isArray(payload.versions)) {
         const cloudVersions = payload.versions.map((v) => ({ ...v, synced: true }));
         const cloudIds = new Set(cloudVersions.map((v) => v.id));
-        const unsyncedLocal = readLocalVersions().filter(
+        unsyncedLocal = readLocalVersions().filter(
           (v) => v && v.synced === false && !cloudIds.has(v.id)
         );
         cachedVersions = [...unsyncedLocal, ...cloudVersions].slice(0, 25);
@@ -3014,17 +3102,58 @@ export function createExhibitionManager({
         writeLocalPinnedVersionId(pinnedVersionId);
       }
 
+      // Auto-upload any locally saved (unsynced) versions once Cloud is writable again
+      let autoUploadedCount = 0;
+      if (payload.writable && unsyncedLocal.length > 0) {
+        syncStatus = {
+          state: 'syncing',
+          message: `กำลังอัปโหลดรูปแบบในเครื่องขึ้น Cloud (${unsyncedLocal.length} รายการ)...`,
+        };
+        notify();
+
+        let latestPayload = payload;
+        for (const localVer of [...unsyncedLocal].reverse()) {
+          if (token !== syncCloudToken) return false;
+          try {
+            const up = await uploadVersionRecordToCloud(localVer);
+            if (up.ok && up.payload) {
+              autoUploadedCount++;
+              latestPayload = up.payload;
+            }
+          } catch {
+            // Leave failed local item unsynced so user can retry manually
+          }
+        }
+
+        if (token !== syncCloudToken) return false;
+        if (autoUploadedCount > 0 && Array.isArray(latestPayload.versions)) {
+          const cloudVersions = latestPayload.versions.map((v) => ({ ...v, synced: true }));
+          const cloudIds = new Set(cloudVersions.map((v) => v.id));
+          const remainingUnsynced = cachedVersions.filter(
+            (v) => v && v.synced === false && !cloudIds.has(v.id)
+          );
+          cachedVersions = [...remainingUnsynced, ...cloudVersions].slice(0, 25);
+          writeLocalVersions(cachedVersions);
+          if (Array.isArray(latestPayload.logs)) {
+            cachedLogs = latestPayload.logs;
+            writeLocalLogs(cachedLogs);
+          }
+        }
+      }
+
       syncStatus = payload.writable
         ? {
             state: 'online',
             message:
-              payload.mode === 'local'
-                ? 'ซิงค์ไฟล์ Log สำเร็จ (Local)'
-                : 'ซิงค์ Cloud Log พร้อมดูได้ทุกเครื่อง',
+              autoUploadedCount > 0
+                ? `ซิงค์ Cloud สำเร็จ (อัปโหลดจากเครื่องนี้ ${autoUploadedCount} รูปแบบ)`
+                : payload.mode === 'local'
+                  ? 'ซิงค์ไฟล์ Log สำเร็จ (Local)'
+                  : 'ซิงค์ Cloud Log พร้อมดูได้ทุกเครื่อง',
           }
         : {
             state: 'readonly',
-            message: 'อ่าน Cloud Log ได้ (ตั้งค่า GITHUB_TOKEN บน Vercel เพื่อบันทึกข้ามเครื่อง)',
+            message: 'อ่าน Cloud Log ได้ (โหมดอ่านอย่างเดียว — Cloud ยังไม่พร้อมเขียน)',
           };
 
       notify();
@@ -3625,6 +3754,7 @@ export function createExhibitionManager({
     batchUploadRollups,
     resetItemArtworkToMockup,
     syncFromCloud,
+    uploadLocalVersionToCloud,
     autoLoadInitialLayout,
     exportLogsJson,
     saveVersion,

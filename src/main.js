@@ -983,6 +983,13 @@ function renderExhibitionUI(summary) {
       nameRow.appendChild(pinTag);
     }
 
+    if (ver.synced === false) {
+      const localTag = document.createElement('span');
+      localTag.className = 'ex-ver-pill-tag is-local-only';
+      localTag.textContent = 'เฉพาะเครื่องนี้';
+      nameRow.appendChild(localTag);
+    }
+
     const meta = document.createElement('span');
     meta.className = 'ex-ver-meta';
     const datePart = formatShortDate(ver.createdAt);
@@ -994,6 +1001,26 @@ function renderExhibitionUI(summary) {
 
     const actions = document.createElement('div');
     actions.className = 'ex-ver-actions';
+
+    if (ver.synced === false) {
+      const syncUpBtn = document.createElement('button');
+      syncUpBtn.type = 'button';
+      syncUpBtn.className = 'ex-mini-btn ex-mini-btn-upload';
+      syncUpBtn.title = `อัปโหลด "${ver.name}" ขึ้น Cloud เพื่อให้เปิดดูได้ทุกเครื่อง`;
+      syncUpBtn.setAttribute('aria-label', `อัปโหลด ${ver.name} ขึ้น Cloud`);
+      const upIcon = createLucideIcon('cloud-upload', 13, 2.2);
+      if (upIcon) syncUpBtn.appendChild(upIcon);
+      syncUpBtn.addEventListener('click', async () => {
+        syncUpBtn.disabled = true;
+        const r = await exhibition.uploadLocalVersionToCloud(ver.id);
+        syncUpBtn.disabled = false;
+        showToast(
+          r?.ok ? `อัปโหลด "${ver.name}" ขึ้น Cloud แล้ว!` : `อัปโหลดไม่สำเร็จ: ${r?.error || 'ลองใหม่อีกครั้ง'}`,
+          r?.ok ? 'success' : 'error'
+        );
+      });
+      actions.appendChild(syncUpBtn);
+    }
 
     const restoreBtn = document.createElement('button');
     restoreBtn.type = 'button';
