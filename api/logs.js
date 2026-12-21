@@ -18,13 +18,16 @@ import {
   get as blobGet,
   put as blobPut,
   head as blobHead,
+  list as blobList,
+  del as blobDel,
   BlobNotFoundError,
-  BlobPreconditionFailedError,
 } from '@vercel/blob';
 
 const FILE_PATH = 'data/layout-logs.json';
 const ARTWORKS_DIR = 'data/artworks';
-const BLOB_STORE_PATH = 'layout-logs.json';
+const BLOB_STATE_PREFIX = 'store/state_';
+const BLOB_LEGACY_STORE_PATH = 'layout-logs.json';
+const BLOB_KEEP_SNAPSHOTS = 5;
 const BLOB_ARTWORKS_PREFIX = 'artworks/';
 const GITHUB_TIMEOUT_MS = 9000;
 const MAX_ARTWORK_BYTES = 4 * 1024 * 1024;
@@ -223,94 +226,118 @@ async function fetchLegacySeedArtwork(cfg, filename) {
 }
 
 // =========================================================================
-// VERCEL BLOB STORAGE BACKEND (Primary — zero token expiry, instant sync)
+// VERCEL BLOB STORAGE BACKEND (Primary — zero token expiry, 0ms instant sync)
+// Uses immutable timestamped state snapshots (`store/state_<ts>_<rand>.json`)
+// indexed via strongly-consistent `list()` so public CDN caching can NEVER
+// serve stale state even on rapid back-to-back cross-device writes.
 // =========================================================================
 
-async function readBlobStore(cfg, opts = {}) {
-  let blobRes = null;
+async function listAllStateBlobs(cfg) {
+  const all = [];
+  let cursor;
+  do {
+    const page = await blobList({
+      prefix: BLOB_STATE_PREFIX,
+      limit: 100,
+      cursor,
+      token: cfg.blobToken,
+    });
+    if (Array.isArray(page.blobs)) {
+      all.push(...page.blobs);
+    }
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  // Lexicographically descending by zero-padded timestamp pathname -> newest first
+  all.sort((a, b) => b.pathname.localeCompare(a.pathname));
+  return all;
+}
+
+async function writeBlobStore(cfg, data) {
+  const ts = String(Date.now()).padStart(15, '0');
+  const rand = crypto.randomBytes(4).toString('hex');
+  const pathname = `${BLOB_STATE_PREFIX}${ts}_${rand}.json`;
+
+  let putRes;
   try {
-    blobRes = await blobGet(BLOB_STORE_PATH, {
+    putRes = await blobPut(pathname, JSON.stringify(data, null, 2) + '\n', {
       access: 'public',
-      useCache: false,
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      contentType: 'application/json; charset=utf-8',
+      cacheControlMaxAge: 31536000,
       token: cfg.blobToken,
     });
   } catch (err) {
-    if (!(err instanceof BlobNotFoundError)) {
-      console.error('[api/logs] Vercel Blob store read failed:', err?.message || err);
-      throw makeHttpError(502, 'Failed to read cloud layout store');
-    }
+    console.error('[api/logs] Vercel Blob write failed:', err?.message || err);
+    throw makeHttpError(502, 'Failed to write cloud layout logs');
   }
 
-  if (!blobRes || blobRes.statusCode !== 200 || !blobRes.stream) {
-    // First-time bootstrap: seed from existing GitHub data/layout-logs.json into Blob
+  // Best-effort prune old snapshots beyond the rolling 5-snapshot safety backup
+  try {
+    const snapshots = await listAllStateBlobs(cfg);
+    if (snapshots.length > BLOB_KEEP_SNAPSHOTS) {
+      const staleUrls = snapshots.slice(BLOB_KEEP_SNAPSHOTS).map((b) => b.url);
+      await blobDel(staleUrls, { token: cfg.blobToken });
+    }
+  } catch (err) {
+    console.warn('[api/logs] Non-fatal snapshot prune warning:', err?.message || err);
+  }
+
+  return putRes;
+}
+
+async function readBlobStore(cfg) {
+  let snapshots;
+  try {
+    snapshots = await listAllStateBlobs(cfg);
+  } catch (err) {
+    console.error('[api/logs] Vercel Blob list failed:', err?.message || err);
+    throw makeHttpError(502, 'Failed to read cloud layout store');
+  }
+
+  if (snapshots.length === 0) {
+    // First-time bootstrap: seed from existing GitHub data/layout-logs.json into first Blob snapshot
     const seeded = await fetchLegacySeedStore(cfg);
+
     try {
-      const putRes = await blobPut(BLOB_STORE_PATH, JSON.stringify(seeded, null, 2) + '\n', {
-        access: 'public',
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: 'application/json; charset=utf-8',
-        cacheControlMaxAge: 60,
-        token: cfg.blobToken,
-      });
-      return { data: seeded, sha: putRes.etag || null, writable: true, storage: 'vercel-blob' };
+      const putRes = await writeBlobStore(cfg, seeded);
+      return { data: seeded, sha: putRes.pathname || null, writable: true, storage: 'vercel-blob' };
     } catch (err) {
-      console.error('[api/logs] Failed to seed initial Blob store:', err?.message || err);
+      console.error('[api/logs] Failed to seed initial Blob snapshot:', err?.message || err);
       return { data: seeded, sha: null, writable: true, storage: 'vercel-blob' };
     }
   }
 
-  const rawText = await new Response(blobRes.stream).text();
+  const latest = snapshots[0];
+  let rawText;
+  try {
+    const res = await fetch(latest.url, {
+      headers: { 'Cache-Control': 'no-cache' },
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    rawText = await res.text();
+  } catch (err) {
+    console.error('[api/logs] Vercel Blob snapshot fetch failed:', err?.message || err);
+    throw makeHttpError(502, 'Failed to read cloud layout snapshot');
+  }
+
   let parsed;
   try {
     parsed = JSON.parse(rawText);
   } catch {
-    console.error('[api/logs] Failed to parse layout-logs.json from Vercel Blob');
+    console.error('[api/logs] Failed to parse layout snapshot from Vercel Blob');
     throw makeHttpError(500, 'Stored layout log data is corrupted');
-  }
-
-  // Note: public blobGet() returns a CDN HTTP ETag which may not match the Blob API origin ETag.
-  // For writes, fetch the authoritative origin ETag via blobHead() so `ifMatch` works accurately.
-  let originEtag = null;
-  if (opts.forWrite) {
-    try {
-      const meta = await blobHead(BLOB_STORE_PATH, { token: cfg.blobToken });
-      originEtag = meta?.etag || null;
-    } catch {
-      originEtag = null;
-    }
   }
 
   return {
     data: normalizeStore(parsed),
-    sha: originEtag,
+    sha: latest.pathname,
     writable: true,
     storage: 'vercel-blob',
   };
-}
-
-async function writeBlobStore(cfg, data, etag) {
-  const opts = {
-    access: 'public',
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: 'application/json; charset=utf-8',
-    cacheControlMaxAge: 60,
-    token: cfg.blobToken,
-  };
-  if (etag) {
-    opts.ifMatch = etag;
-  }
-
-  try {
-    return await blobPut(BLOB_STORE_PATH, JSON.stringify(data, null, 2) + '\n', opts);
-  } catch (err) {
-    if (err instanceof BlobPreconditionFailedError) {
-      throw makeHttpError(409, 'Conflict writing layout logs');
-    }
-    console.error('[api/logs] Vercel Blob write failed:', err?.message || err);
-    throw makeHttpError(502, 'Failed to write cloud layout logs');
-  }
 }
 
 async function readBlobArtwork(cfg, filename) {
