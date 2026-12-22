@@ -843,24 +843,27 @@ function buildWallBoard660Mesh(boardMat, sharedMats) {
 
 function buildWallBoardCutoutMesh(boardMat, sharedMats) {
   // Exact 550 x 250 cm backdrop with a true 3D through-cutout for the left-side glass window:
-  // - Distance from left edge (when facing wall): 55 cm (x from -2.75 + 0.55 = -2.20 to -0.94)
-  // - Bottom height from floor: 80 cm; Top height from floor: 206 cm (126 x 126 cm square)
+  // - Cutout size: 100 x 100 cm square
+  // - Distance from left edge (when facing wall): 65 cm (x from -2.75 + 0.65 = -2.10 to -1.10)
+  // - Bottom height from floor: 90 cm; Top height from floor: 190 cm
   const BW = 5.5;
   const BH = 2.5;
   const baseLift = 0.006;
-  const holeX0 = -BW / 2 + 0.55; // -2.20 m
-  const holeX1 = holeX0 + 1.26; // -0.94 m
-  const holeY0 = 0.8; // 80 cm from floor
-  const holeY1 = 2.06; // 206 cm from floor
+  const holeW = 1.0; // 100 cm wide
+  const holeH = 1.0; // 100 cm tall
+  const holeX0 = -BW / 2 + 0.65; // -2.10 m (65 cm from left edge)
+  const holeX1 = holeX0 + holeW; // -1.10 m
+  const holeY0 = 0.9; // 90 cm from floor
+  const holeY1 = holeY0 + holeH; // 190 cm from floor
   const topY = baseLift + BH;
   const g = new THREE.Group();
 
-  // 4 non-overlapping rectangular panels around the 126x126 cm cutout with seamless 1:1 UVs
+  // 4 non-overlapping rectangular panels around the 100x100 cm cutout with seamless 1:1 UVs
   const panels = [
-    [-BW / 2, holeX0, baseLift, topY], // Left strip (55 cm wide)
-    [holeX1, BW / 2, baseLift, topY], // Right wide panel (369 cm wide)
-    [holeX0, holeX1, baseLift, holeY0], // Below window (126 x 80 cm)
-    [holeX0, holeX1, holeY1, topY], // Above window (126 x 44 cm)
+    [-BW / 2, holeX0, baseLift, topY], // Left strip (65 cm wide)
+    [holeX1, BW / 2, baseLift, topY], // Right wide panel (385 cm wide)
+    [holeX0, holeX1, baseLift, holeY0], // Below window (100 x 90 cm)
+    [holeX0, holeX1, holeY1, topY], // Above window (100 x 60 cm)
   ];
 
   for (const [px0, px1, py0, py1] of panels) {
@@ -893,17 +896,17 @@ function buildWallBoardCutoutMesh(boardMat, sharedMats) {
     g.add(backMesh);
   }
 
-  // Clean 4-sided wooden inner reveal lining the 126 x 126 cm cutout edges
+  // Clean 4-sided wooden inner reveal lining the 100 x 100 cm cutout edges
   const revealT = 0.016;
   const revealD = 0.064;
   const revealZ = 0.01;
-  const revealTop = createBox(1.26 + revealT * 2, revealT, revealD, sharedMats.matWood);
+  const revealTop = createBox(holeW + revealT * 2, revealT, revealD, sharedMats.matWood);
   revealTop.position.set((holeX0 + holeX1) / 2, holeY1 + revealT / 2, revealZ);
-  const revealBot = createBox(1.26 + revealT * 2, revealT, revealD, sharedMats.matWood);
+  const revealBot = createBox(holeW + revealT * 2, revealT, revealD, sharedMats.matWood);
   revealBot.position.set((holeX0 + holeX1) / 2, holeY0 - revealT / 2, revealZ);
-  const revealLeft = createBox(revealT, 1.26, revealD, sharedMats.matWood);
+  const revealLeft = createBox(revealT, holeH, revealD, sharedMats.matWood);
   revealLeft.position.set(holeX0 - revealT / 2, (holeY0 + holeY1) / 2, revealZ);
-  const revealRight = createBox(revealT, 1.26, revealD, sharedMats.matWood);
+  const revealRight = createBox(revealT, holeH, revealD, sharedMats.matWood);
   revealRight.position.set(holeX1 + revealT / 2, (holeY0 + holeY1) / 2, revealZ);
   g.add(revealTop, revealBot, revealLeft, revealRight);
 
@@ -921,18 +924,18 @@ function buildWallBoardCutoutMesh(boardMat, sharedMats) {
   const midLeftWood = createBox(midLeftW, studT, studT, sharedMats.matWood);
   midLeftWood.position.set(-BW / 2 + midLeftW / 2, baseLift + BH / 2, -0.004);
   // Window header & sill structural braces
-  const winHeader = createBox(1.26 + studT * 2, studT, studT, sharedMats.matWood);
+  const winHeader = createBox(holeW + studT * 2, studT, studT, sharedMats.matWood);
   winHeader.position.set((holeX0 + holeX1) / 2, holeY1 + studT / 2, -0.004);
-  const winSill = createBox(1.26 + studT * 2, studT, studT, sharedMats.matWood);
+  const winSill = createBox(holeW + studT * 2, studT, studT, sharedMats.matWood);
   winSill.position.set((holeX0 + holeX1) / 2, holeY0 - studT / 2, -0.004);
   g.add(topWood, botWood, midRightWood, midLeftWood, winHeader, winSill);
 
   const studXs = [
     -BW / 2 + studT / 2, // Left edge (-2.728)
-    holeX0 - studT / 2, // Left jamb of cutout (-2.222)
-    holeX1 + studT / 2, // Right jamb of cutout (-0.918)
-    0.3,
-    1.52,
+    holeX0 - studT / 2, // Left jamb of cutout (-2.122)
+    holeX1 + studT / 2, // Right jamb of cutout (-1.078)
+    0.2,
+    1.48,
     BW / 2 - studT / 2, // Right edge (+2.728)
   ];
   for (let i = 0; i < studXs.length; i++) {

@@ -1835,7 +1835,7 @@ function captureFourViewSheetPng() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(
-      '3D Room Perspective Viewer v2.1.0 · ชุดภาพ 4 มุมสำหรับนำเสนอ PowerPoint / ส่ง LINE',
+      '3D Room Perspective Viewer v2.1.1 · ชุดภาพ 4 มุมสำหรับนำเสนอ PowerPoint / ส่ง LINE',
       sheetW / 2,
       sheetH - footerH / 2
     );

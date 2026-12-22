@@ -1,6 +1,6 @@
 {
   "name": "room-3d-viewer",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host --port 5173",

@@ -105,7 +105,7 @@ function buildFloorplanSvg({ items, widthCm, lengthCm, hasCarpet }) {
     const isBoard = it.type === 'board_660' || it.type === 'board_cutout';
     const cutoutBand =
       it.type === 'board_cutout'
-        ? `<rect x="${-hw + 55}" y="${-hd - 1}" width="126" height="${fp.d + 2}" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8" />`
+        ? `<rect x="${-hw + 65}" y="${-hd - 1}" width="100" height="${fp.d + 2}" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8" />`
         : '';
 
     itemShapes += `
@@ -604,7 +604,7 @@ export function generateSetupSheetHtml({
                 <td class="num-col"><strong>${boardCount}</strong> ชุด</td>
               </tr>
               <tr>
-                <td>Backdrop เจาะช่องกระจกซ้าย (126×126)</td>
+                <td>Backdrop เจาะช่องกระจกซ้าย (100×100)</td>
                 <td class="num-col">550×250 ซม.</td>
                 <td class="num-col"><strong>${boardCutoutCount}</strong> ชุด</td>
               </tr>
