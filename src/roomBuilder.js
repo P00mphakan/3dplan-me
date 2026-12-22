@@ -3,16 +3,17 @@ import { buildAdjacentCncRoom } from './cncRoomBuilder.js';
 
 /**
  * Architectural Dimensions (1 unit = 1 meter)
- * - Total Length (Z): 8.60 m = 6.60 m main pillar bay (left wall) + 2.00 m exterior-adjacent continuation
+ * - Total Length (Z): 8.97 m = 6.36 m main pillar bay (40 cm pillar + 556 cm clear wall + 40 cm pillar) + 2.61 m exterior-adjacent continuation
  * - Total Width  (X): 5.40 m (4.60 m clear between pillars + 0.40 m corner columns)
  * - Ceiling Height (Y): 3.00 m (300 cm)
  */
 export const ROOM = {
   W: 5.4,
-  L: 8.6,
+  L: 8.97,
   H: 3.0,
-  BAY_L: 6.6,
-  EXT_L: 2.0,
+  CLEAR_BAY_L: 5.56,
+  BAY_L: 6.36, // 0.40 pillar + 5.56 clear wall + 0.40 pillar
+  EXT_L: 2.61, // 261 cm continuation wall (updated from 200 cm)
   WALL_T: 0.16,
   PILLAR_Z: 0.4,
   PILLAR_X: 0.29,
@@ -20,7 +21,8 @@ export const ROOM = {
   BACK_WIN_W: 2.3,
   BACK_WIN_H: 1.2,
   WIN_SILL: 0.85,
-  LEFT_WIN_SIZE: 1.2,
+  LEFT_WIN_SIZE: 1.26, // 126 x 126 cm square interior glass window
+  LEFT_WIN_SILL: 0.8, // 80 cm from floor (top at 206 cm)
   DOOR_W: 1.9,
   DOOR_H: 2.15,
 };
@@ -431,27 +433,38 @@ export function buildRoomScene() {
   root.add(floorGroup);
 
   // =========================================================================
-  // 2. LEFT WALL (-X, Closed Interior Side: 660 cm Bay with Pillars + 200 cm Continuation)
+  // 2. LEFT WALL (-X, Closed Interior Side: 556 cm Clear Bay between Pillars + 261 cm Continuation)
   // =========================================================================
   const leftWallGroup = new THREE.Group();
   leftWallGroup.name = 'leftWall';
 
   const leftX = -halfW - ROOM.WALL_T / 2;
 
-  // Main 660 cm bay runs from z = -4.30 to z = +2.30
-  // Inside that bay (clear between pillars: z = -3.90 to z = +1.90 = 5.80 m):
-  // Window 1 (far/back square window): z = -3.40 to -2.20 (1.20 x 1.20 m)
-  // Window 2 (mid/front square window): z = +0.20 to +1.40 (1.20 x 1.20 m)
-  // Extension (+200 cm): z = +2.30 to +4.30 (closed white wall continuation)
+  // Main pillar bay runs from z = -4.485 to z = +1.875 (6.36 m outer-to-outer)
+  // Clear wall between the two 40 cm pillars: z = -4.085 to +1.475 (exact 556 cm, center z = -1.305)
+  // Left-side square window (when facing left wall, +Z side):
+  //   Exact 126 x 126 cm, y = 0.80..2.06 m, aligned 55 cm from a centered 550 cm backdrop's left edge (+1.445)
+  //   -> z = -0.365 to +0.895 (center z = +0.265)
+  // Right-side square window (symmetric mirror on -Z side):
+  //   -> z = -3.505 to -2.245 (center z = -2.875)
+  // Extension (+261 cm): z = +1.875 to +4.485 (closed white wall continuation)
+  const bayClearZ0 = -halfL + ROOM.PILLAR_Z; // -4.085
+  const bayClearZ1 = -halfL + ROOM.BAY_L - ROOM.PILLAR_Z; // +1.475
+  const leftWinTop = ROOM.LEFT_WIN_SILL + ROOM.LEFT_WIN_SIZE; // 2.06 m
+  const win1Z0 = -3.505;
+  const win1Z1 = win1Z0 + ROOM.LEFT_WIN_SIZE; // -2.245
+  const win2Z1 = bayClearZ1 - 0.03 - 0.55; // +0.895 (3 cm pillar gap + 55 cm from backdrop left edge)
+  const win2Z0 = win2Z1 - ROOM.LEFT_WIN_SIZE; // -0.365
+
   const leftSegments = [
     // Solid segments along Z: [zStart, zEnd, yBottom, yTop]
-    [-halfL, -3.4, 0, ROOM.H],
-    [-3.4, -2.2, 0, ROOM.WIN_SILL], // Below Win 1
-    [-3.4, -2.2, ROOM.WIN_SILL + ROOM.LEFT_WIN_SIZE, ROOM.H], // Above Win 1
-    [-2.2, 0.2, 0, ROOM.H], // Solid wall between Win 1 & Win 2
-    [0.2, 1.4, 0, ROOM.WIN_SILL], // Below Win 2
-    [0.2, 1.4, ROOM.WIN_SILL + ROOM.LEFT_WIN_SIZE, ROOM.H], // Above Win 2
-    [1.4, halfL, 0, ROOM.H], // Past Win 2 through front pillar + 2m continuation
+    [-halfL, win1Z0, 0, ROOM.H],
+    [win1Z0, win1Z1, 0, ROOM.LEFT_WIN_SILL], // Below Win 1
+    [win1Z0, win1Z1, leftWinTop, ROOM.H], // Above Win 1
+    [win1Z1, win2Z0, 0, ROOM.H], // Solid wall between Win 1 & Win 2
+    [win2Z0, win2Z1, 0, ROOM.LEFT_WIN_SILL], // Below Win 2
+    [win2Z0, win2Z1, leftWinTop, ROOM.H], // Above Win 2
+    [win2Z1, halfL, 0, ROOM.H], // Past Win 2 through mid pillar + 261 cm continuation
   ];
 
   for (const [z0, z1, y0, y1] of leftSegments) {
@@ -469,8 +482,8 @@ export function buildRoomScene() {
 
   // Two protruding structural pillars (40 cm along Z x 29 cm protruding along X, matching Sketch 1!)
   const pillarPositionsZ = [
-    -halfL + ROOM.PILLAR_Z / 2, // Back-left corner pillar at z = -4.10
-    -halfL + ROOM.BAY_L - ROOM.PILLAR_Z / 2, // End of 660 cm bay pillar at z = +2.10
+    -halfL + ROOM.PILLAR_Z / 2, // Back-left corner pillar at z = -4.285
+    -halfL + ROOM.BAY_L - ROOM.PILLAR_Z / 2, // Mid-left bay pillar at z = +1.675
   ];
   for (const pz of pillarPositionsZ) {
     const pillar = createBox(ROOM.PILLAR_X, ROOM.H, ROOM.PILLAR_Z, matPillar);
@@ -483,15 +496,15 @@ export function buildRoomScene() {
     leftWallGroup.add(pSkirt);
   }
 
-  // Two square interior observation windows (120 x 120 cm) on left wall
+  // Two square interior observation windows (126 x 126 cm, y = 80..206 cm) on left wall
   const squareBackdropTex = createAdjacentLabBackdropTexture(false);
   const matSquareBackdrop = new THREE.MeshBasicMaterial({
     map: squareBackdropTex,
     side: THREE.DoubleSide,
   });
 
-  for (const wzCenter of [-2.8, 0.8]) {
-    const wyCenter = ROOM.WIN_SILL + ROOM.LEFT_WIN_SIZE / 2;
+  for (const wzCenter of [(win1Z0 + win1Z1) / 2, (win2Z0 + win2Z1) / 2]) {
+    const wyCenter = ROOM.LEFT_WIN_SILL + ROOM.LEFT_WIN_SIZE / 2;
     const wSize = ROOM.LEFT_WIN_SIZE;
     const fThick = 0.032;
 
@@ -626,25 +639,35 @@ export function buildRoomScene() {
   rightWallGroup.name = 'rightWall';
 
   const rightX = halfW + ROOM.WALL_T / 2;
-  // Layout along Z from -4.30 (Back) to +4.30 (Front):
-  // -4.30 to -2.50: 1.80 m solid white wall (with corner pillar ~2.0 m total solid zone, matching photo 2 & 3)
-  // -2.50 to +0.95: 3.45 m wide x 3.00 m tall 3-pane frameless floor-to-ceiling glass curtain wall!
-  // +0.95 to +1.50: 0.55 m structural white pier/column (matching photo 5 & 6)
-  // +1.50 to +3.40: 1.90 m wide x 2.15 m tall white aluminum double sliding glass entrance door + transom above
-  // +3.40 to +4.30: 0.90 m solid white return wall to front corner
+  // Layout along Z from -halfL (-4.485 Back) to +halfL (+4.485 Front):
+  // -4.485 to -2.685: 1.80 m solid white wall (with corner pillar ~2.0 m total solid zone)
+  // -2.685 to +0.765: 3.45 m wide x 3.00 m tall 3-pane frameless floor-to-ceiling glass curtain wall
+  // +0.765 to +1.315: 0.55 m structural white pier/column
+  // +1.315 to +3.215: 1.90 m wide x 2.15 m tall white aluminum double sliding glass entrance door + transom above
+  // +3.215 to +4.485: 1.27 m solid white return wall to front corner
+  const rBackW = 1.8;
+  const rBackCenterZ = -halfL + rBackW / 2;
+  const glassStartZ = -halfL + rBackW; // -2.685
+  const glassTotalW = 3.45;
+  const pierW = 0.55;
+  const pierStartZ = glassStartZ + glassTotalW; // +0.765
+  const pierCenterZ = pierStartZ + pierW / 2; // +1.04
+  const doorStartZ = pierStartZ + pierW; // +1.315
+  const doorEndZ = doorStartZ + ROOM.DOOR_W; // +3.215
+  const doorCenterZ = (doorStartZ + doorEndZ) / 2; // +2.265
+  const rFrontW = halfL - doorEndZ; // 1.27
+  const rFrontCenterZ = (doorEndZ + halfL) / 2; // +3.85
 
-  // Solid wall section near back corner (-4.30 to -2.50)
-  const rSolidBack = createBox(ROOM.WALL_T, ROOM.H, 1.8, matExteriorWall);
-  rSolidBack.position.set(rightX, ROOM.H / 2, -3.4);
+  // Solid wall section near back corner
+  const rSolidBack = createBox(ROOM.WALL_T, ROOM.H, rBackW, matExteriorWall);
+  rSolidBack.position.set(rightX, ROOM.H / 2, rBackCenterZ);
   rightWallGroup.add(rSolidBack);
 
-  const rSkirtBack = createBox(0.018, ROOM.SKIRT_H, 1.8, matSkirt, false, true);
-  rSkirtBack.position.set(halfW - 0.009, ROOM.SKIRT_H / 2, -3.4);
+  const rSkirtBack = createBox(0.018, ROOM.SKIRT_H, rBackW, matSkirt, false, true);
+  rSkirtBack.position.set(halfW - 0.009, ROOM.SKIRT_H / 2, rBackCenterZ);
   rightWallGroup.add(rSkirtBack);
 
-  // 3-Pane Full-Height Frameless Glass Wall (-2.50 to +0.95 = 3.45 m)
-  const glassStartZ = -2.5;
-  const glassTotalW = 3.45;
+  // 3-Pane Full-Height Frameless Glass Wall (3.45 m)
   const paneCount = 3;
   const paneW = glassTotalW / paneCount;
 
@@ -681,41 +704,40 @@ export function buildRoomScene() {
     }
   }
 
-  // Structural white pier between 3-pane glass and sliding door (+0.95 to +1.50 = 0.55 m)
-  const rPier = createBox(ROOM.WALL_T + 0.08, ROOM.H, 0.55, matExteriorWall);
-  rPier.position.set(rightX - 0.02, ROOM.H / 2, 1.225);
+  // Structural white pier between 3-pane glass and sliding door (0.55 m)
+  const rPier = createBox(ROOM.WALL_T + 0.08, ROOM.H, pierW, matExteriorWall);
+  rPier.position.set(rightX - 0.02, ROOM.H / 2, pierCenterZ);
   rightWallGroup.add(rPier);
 
-  const rPierSkirt = createBox(0.018, ROOM.SKIRT_H, 0.55, matSkirt, false, true);
-  rPierSkirt.position.set(halfW - 0.06, ROOM.SKIRT_H / 2, 1.225);
+  const rPierSkirt = createBox(0.018, ROOM.SKIRT_H, pierW, matSkirt, false, true);
+  rPierSkirt.position.set(halfW - 0.06, ROOM.SKIRT_H / 2, pierCenterZ);
   rightWallGroup.add(rPierSkirt);
 
-  // Solid transom wall ABOVE the sliding entrance door (+1.50 to +3.40, y = 2.15 to 3.00)
+  // Solid transom wall ABOVE the sliding entrance door (y = 2.15 to 3.00)
   const transomH = ROOM.H - ROOM.DOOR_H;
   const rTransom = createBox(ROOM.WALL_T, transomH, ROOM.DOOR_W, matExteriorWall);
-  rTransom.position.set(rightX, ROOM.DOOR_H + transomH / 2, 2.45);
+  rTransom.position.set(rightX, ROOM.DOOR_H + transomH / 2, doorCenterZ);
   rightWallGroup.add(rTransom);
 
-  // Solid return wall past entrance door (+3.40 to +4.30 = 0.90 m)
-  const rSolidFront = createBox(ROOM.WALL_T, ROOM.H, 0.9, matExteriorWall);
-  rSolidFront.position.set(rightX, ROOM.H / 2, 3.85);
+  // Solid return wall past entrance door to front corner
+  const rSolidFront = createBox(ROOM.WALL_T, ROOM.H, rFrontW, matExteriorWall);
+  rSolidFront.position.set(rightX, ROOM.H / 2, rFrontCenterZ);
   rightWallGroup.add(rSolidFront);
 
-  const rSkirtFront = createBox(0.018, ROOM.SKIRT_H, 0.9, matSkirt, false, true);
-  rSkirtFront.position.set(halfW - 0.009, ROOM.SKIRT_H / 2, 3.85);
+  const rSkirtFront = createBox(0.018, ROOM.SKIRT_H, rFrontW, matSkirt, false, true);
+  rSkirtFront.position.set(halfW - 0.009, ROOM.SKIRT_H / 2, rFrontCenterZ);
   rightWallGroup.add(rSkirtFront);
 
-  // Outer white aluminum frame for Double Sliding Entrance Door (+1.50 to +3.40)
-  const doorCenterZ = 2.45;
+  // Outer white aluminum frame for Double Sliding Entrance Door
   const dFrame = 0.048;
   const dTop = createBox(0.1, dFrame, ROOM.DOOR_W, matWhiteAlum);
   dTop.position.set(rightX, ROOM.DOOR_H - dFrame / 2, doorCenterZ);
   const dBot = createBox(0.1, 0.025, ROOM.DOOR_W, matWhiteAlum, false, true);
   dBot.position.set(rightX, 0.0125, doorCenterZ);
   const dJambL = createBox(0.1, ROOM.DOOR_H, dFrame, matWhiteAlum);
-  dJambL.position.set(rightX, ROOM.DOOR_H / 2, 1.5 + dFrame / 2);
+  dJambL.position.set(rightX, ROOM.DOOR_H / 2, doorStartZ + dFrame / 2);
   const dJambR = createBox(0.1, ROOM.DOOR_H, dFrame, matWhiteAlum);
-  dJambR.position.set(rightX, ROOM.DOOR_H / 2, 3.4 - dFrame / 2);
+  dJambR.position.set(rightX, ROOM.DOOR_H / 2, doorEndZ - dFrame / 2);
   rightWallGroup.add(dTop, dBot, dJambL, dJambR);
 
   // Helper to build a framed sliding glass door leaf
@@ -773,11 +795,11 @@ export function buildRoomScene() {
 
   // Fixed leaf (North/glass side)
   const fixedLeaf = buildDoorLeaf(leafW, leafH, false);
-  fixedLeaf.position.set(rightX - 0.018, leafH / 2 + 0.025, 1.5 + dFrame + leafW / 2 - 0.01);
+  fixedLeaf.position.set(rightX - 0.018, leafH / 2 + 0.025, doorStartZ + dFrame + leafW / 2 - 0.01);
   rightWallGroup.add(fixedLeaf);
 
   // Sliding leaf (South side, with blue "ห้องประชุม Meeting Room" sign)
-  const slidingDoorClosedZ = 3.4 - dFrame - leafW / 2 + 0.01;
+  const slidingDoorClosedZ = doorEndZ - dFrame - leafW / 2 + 0.01;
   const slidingDoorOpenZ = slidingDoorClosedZ - (leafW - 0.14);
   const slidingLeaf = buildDoorLeaf(leafW, leafH, true);
   slidingLeaf.position.set(rightX + 0.02, leafH / 2 + 0.025, slidingDoorClosedZ);
@@ -787,9 +809,9 @@ export function buildRoomScene() {
   const matFireRed = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.35, metalness: 0.25 });
   const fireBell = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.045, 20), matFireRed);
   fireBell.rotation.z = Math.PI / 2;
-  fireBell.position.set(rightX + ROOM.WALL_T / 2 + 0.02, 2.15, 3.88);
+  fireBell.position.set(rightX + ROOM.WALL_T / 2 + 0.02, 2.15, rFrontCenterZ);
   const fireBox = createBox(0.035, 0.12, 0.09, matFireRed, false, false);
-  fireBox.position.set(rightX + ROOM.WALL_T / 2 + 0.018, 1.35, 3.88);
+  fireBox.position.set(rightX + ROOM.WALL_T / 2 + 0.018, 1.35, rFrontCenterZ);
   rightWallGroup.add(fireBell, fireBox);
 
   root.add(rightWallGroup);
@@ -825,7 +847,7 @@ export function buildRoomScene() {
   const dlRimGeo = new THREE.CylinderGeometry(0.105, 0.105, 0.012, 24);
   const dlLensGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.016, 24);
   const xCols = [-1.85, 0.0, 1.85];
-  const zRows = [-3.4, -1.7, 0.0, 1.7, 3.4];
+  const zRows = [-3.55, -1.78, 0.0, 1.78, 3.55];
 
   for (const lx of xCols) {
     for (const lz of zRows) {
@@ -973,34 +995,34 @@ export function buildRoomScene() {
   const dimensionsGroup = new THREE.Group();
   dimensionsGroup.name = 'dimensions';
 
-  // Left wall 660 cm bay (from z = -4.30 to z = +2.30)
+  // Left wall clear span between pillars: 556 cm (from z = -4.085 to z = +1.475)
   addDimensionLine(
     dimensionsGroup,
-    new THREE.Vector3(-halfW - 0.55, 0.08, -halfL),
-    new THREE.Vector3(-halfW - 0.55, 0.08, -halfL + ROOM.BAY_L),
-    'ฝั่งซ้าย (เสา) 660 cm',
+    new THREE.Vector3(-halfW - 0.55, 0.08, bayClearZ0),
+    new THREE.Vector3(-halfW - 0.55, 0.08, bayClearZ1),
+    'ฝั่งผนัง (เสาถึงเสา 556 cm)',
     0x1d4ed8,
     '#1e3a8a',
     fontRedraws
   );
 
-  // Extension +200 cm (2 m)
+  // Extension +261 cm (from mid-pillar outer edge z = +1.875 to front wall +4.485)
   addDimensionLine(
     dimensionsGroup,
     new THREE.Vector3(-halfW - 0.55, 0.08, -halfL + ROOM.BAY_L),
     new THREE.Vector3(-halfW - 0.55, 0.08, halfL),
-    'ต่อเพิ่ม +200 cm (2 ม.)',
+    'ต่อเพิ่ม +261 cm',
     0x0284c7,
     '#0369a1',
     fontRedraws
   );
 
-  // Total room length 860 cm (outside right veranda)
+  // Total room length 897 cm (outside right veranda)
   addDimensionLine(
     dimensionsGroup,
     new THREE.Vector3(halfW + 1.15, 0.08, -halfL),
     new THREE.Vector3(halfW + 1.15, 0.08, halfL),
-    'ฝั่งกระจก+ทางเข้า 860 cm',
+    'ฝั่งกระจก+ทางเข้า 897 cm',
     0x0f766e,
     '#115e59',
     fontRedraws

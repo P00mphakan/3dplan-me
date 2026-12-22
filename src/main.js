@@ -44,15 +44,15 @@ const CAMERA_PRESETS = {
     fov: 56,
   },
   left: {
-    // Straight-on view of Left 660 cm closed wall with 2 pillars & 2 square windows (Photo 4)
-    pos: new THREE.Vector3(2.2, 1.55, -0.7),
-    target: new THREE.Vector3(-2.7, 1.48, -0.7),
+    // Straight-on view of Left wall clear bay (556 cm between pillars + 2 square windows)
+    pos: new THREE.Vector3(2.2, 1.55, -1.3),
+    target: new THREE.Vector3(-2.7, 1.48, -1.3),
     fov: 56,
   },
   back: {
     // Straight-on view of Back wall with 230 cm horizontal glass window (Photo 3)
     pos: new THREE.Vector3(0.05, 1.52, 2.25),
-    target: new THREE.Vector3(0.05, 1.45, -4.3),
+    target: new THREE.Vector3(0.05, 1.45, -4.485),
     fov: 54,
   },
   right: {
@@ -1467,8 +1467,8 @@ function updateDropzoneSpecText(activeItem) {
   if (!spec) return;
   const isDraft = Boolean(toggleDraftCrop?.checked);
   const specLabel =
-    activeItem.type === 'board_660'
-      ? '576×213 ซม. (สัดส่วนไฟล์ 650×240)'
+    activeItem.type === 'board_660' || activeItem.type === 'board_cutout'
+      ? '550×250 ซม. (สัดส่วน 11:5)'
       : `${spec.cmText} (${spec.ratioText})`;
   exDzSpec.textContent = isDraft
     ? `${activeItem.label} · โหมดร่าง: ครอปพอดี ${specLabel} อัตโนมัติ · ≤ 10 MB`
@@ -1695,7 +1695,7 @@ function captureCurrentViewPng() {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(
-      `อาคารทันตพัฒนรักษ์ (860×540×300 ซม.) · ${verName} (${itemCount} ชิ้น)`,
+      `อาคารทันตพัฒนรักษ์ (897×540×300 ซม.) · ${verName} (${itemCount} ชิ้น)`,
       Math.round(footerH * 0.45),
       outH + footerH / 2
     );
@@ -1780,7 +1780,7 @@ function captureFourViewSheetPng() {
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '500 20px "IBM Plex Sans Thai", sans-serif';
     ctx.fillText(
-      `รูปแบบ: ${verName} · ชิ้นงาน ${itemCount} รายการ · ห้องประชุม 860×540×300 ซม.`,
+      `รูปแบบ: ${verName} · ชิ้นงาน ${itemCount} รายการ · ห้องประชุม 897×540×300 ซม.`,
       pad + 4,
       68
     );
@@ -1835,7 +1835,7 @@ function captureFourViewSheetPng() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(
-      '3D Room Perspective Viewer v2.0.0 · ชุดภาพ 4 มุมสำหรับนำเสนอ PowerPoint / ส่ง LINE',
+      '3D Room Perspective Viewer v2.1.0 · ชุดภาพ 4 มุมสำหรับนำเสนอ PowerPoint / ส่ง LINE',
       sheetW / 2,
       sheetH - footerH / 2
     );

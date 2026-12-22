@@ -10,9 +10,9 @@ const ASSET_URLS = {
 };
 
 const ROOM_W = 5.4;
-const ROOM_L = 8.6;
+const ROOM_L = 8.97; // 6.36 m main pillar bay (40 + 556 + 40 cm) + 2.61 m extension
 const HALF_W = ROOM_W / 2; // 2.70 m
-const HALF_L = ROOM_L / 2; // 4.30 m
+const HALF_L = ROOM_L / 2; // 4.485 m
 const WALL_CLEARANCE = 0.02;
 
 const MAX_HISTORY = 25;
@@ -522,22 +522,22 @@ function createRollUp2Texture(imgs) {
 }
 
 function createWallBoard660Texture(imgs) {
-  // Capped at <= 2048px max edge while preserving exact 650:240 ratio (2048 x 756)
+  // Capped at <= 2048px max edge while preserving exact 550:250 (2.2:1) ratio -> 2048 x 931
   const W = 2048;
-  const H = 756;
+  const H = 931;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Scale drawing coordinate space from 2600x960 cleanly into 2048x756
+  // Scale drawing coordinate space from 2600x1182 cleanly into 2048x931
   const scaleX = W / 2600;
-  const scaleY = H / 960;
+  const scaleY = H / 1182;
   ctx.save();
   ctx.scale(scaleX, scaleY);
 
   const VW = 2600;
-  const VH = 960;
+  const VH = 1182;
 
   ctx.fillStyle = '#fcf8f3';
   ctx.fillRect(0, 0, VW, VH);
@@ -681,6 +681,25 @@ function createWallBoard660Texture(imgs) {
     5
   );
 
+  // Ceremonial bottom royal-purple + gold base band filling the lower skirt of the 250 cm floor-standing backdrop
+  const footerY = colY + colH + 30;
+  ctx.fillStyle = '#d4a64a';
+  ctx.fillRect(0, footerY, VW, 8);
+  const footGrad = ctx.createLinearGradient(0, footerY + 8, VW, VH);
+  footGrad.addColorStop(0, '#3b155e');
+  footGrad.addColorStop(0.5, '#5b2886');
+  footGrad.addColorStop(1, '#24144c');
+  ctx.fillStyle = footGrad;
+  ctx.fillRect(0, footerY + 8, VW, VH - (footerY + 8));
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '600 32px "IBM Plex Sans Thai", sans-serif';
+  ctx.fillText(
+    'อาคารทันตพัฒนรักษ์  ·  คณะทันตแพทยศาสตร์ มหาวิทยาลัยเชียงใหม่  ·  NOVEM SERENE DENTAL IMPLANT (550 × 250 ซม.)',
+    VW / 2,
+    footerY + (VH - footerY) / 2 + 10
+  );
+
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -779,11 +798,11 @@ function buildRollUpMesh(bannerMat, sharedMats) {
 }
 
 function buildWallBoard660Mesh(boardMat, sharedMats) {
-  // Fits snugly inside the exact 5.80 m clear space between the two 40x29 cm pillars
-  // Height preserves exact 650:240 (2.7083:1) artwork aspect ratio -> 2.127 m tall!
-  const BW = 5.76;
-  const BH = Number((BW / (650 / 240)).toFixed(3)); // 2.127 m
-  const baseLift = 0.14;
+  // Exact 550 x 250 cm solid backdrop fitting inside the 556 cm clear wall between pillars
+  // (leaves 3 cm gap on each side between structural pillars and backdrop edge)
+  const BW = 5.5;
+  const BH = 2.5;
+  const baseLift = 0.006; // Clears 5 mm ceremonial red carpet cleanly
   const g = new THREE.Group();
 
   const frontVinyl = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), boardMat);
@@ -808,8 +827,8 @@ function buildWallBoard660Mesh(boardMat, sharedMats) {
   const studCount = 7;
   for (let i = 0; i < studCount; i++) {
     const sx = -BW / 2 + studT / 2 + (i / (studCount - 1)) * (BW - studT);
-    const stud = createBox(studT, BH + baseLift, studT, sharedMats.matWood);
-    stud.position.set(sx, (BH + baseLift) / 2, -0.004);
+    const stud = createBox(studT, BH, studT, sharedMats.matWood);
+    stud.position.set(sx, baseLift + BH / 2, -0.004);
     g.add(stud);
 
     if (i === 0 || i === 2 || i === 4 || i === 6) {
@@ -819,14 +838,124 @@ function buildWallBoard660Mesh(boardMat, sharedMats) {
     }
   }
 
-  return { group: g, footprint: { w: BW + 0.04, d: 0.16 }, badgeY: baseLift + BH + 0.28 };
+  return { group: g, footprint: { w: BW + 0.04, d: 0.16 }, badgeY: baseLift + BH + 0.24 };
+}
+
+function buildWallBoardCutoutMesh(boardMat, sharedMats) {
+  // Exact 550 x 250 cm backdrop with a true 3D through-cutout for the left-side glass window:
+  // - Distance from left edge (when facing wall): 55 cm (x from -2.75 + 0.55 = -2.20 to -0.94)
+  // - Bottom height from floor: 80 cm; Top height from floor: 206 cm (126 x 126 cm square)
+  const BW = 5.5;
+  const BH = 2.5;
+  const baseLift = 0.006;
+  const holeX0 = -BW / 2 + 0.55; // -2.20 m
+  const holeX1 = holeX0 + 1.26; // -0.94 m
+  const holeY0 = 0.8; // 80 cm from floor
+  const holeY1 = 2.06; // 206 cm from floor
+  const topY = baseLift + BH;
+  const g = new THREE.Group();
+
+  // 4 non-overlapping rectangular panels around the 126x126 cm cutout with seamless 1:1 UVs
+  const panels = [
+    [-BW / 2, holeX0, baseLift, topY], // Left strip (55 cm wide)
+    [holeX1, BW / 2, baseLift, topY], // Right wide panel (369 cm wide)
+    [holeX0, holeX1, baseLift, holeY0], // Below window (126 x 80 cm)
+    [holeX0, holeX1, holeY1, topY], // Above window (126 x 44 cm)
+  ];
+
+  for (const [px0, px1, py0, py1] of panels) {
+    const pw = px1 - px0;
+    const ph = py1 - py0;
+    const cx = (px0 + px1) / 2;
+    const cy = (py0 + py1) / 2;
+
+    const vinylGeo = new THREE.PlaneGeometry(pw, ph);
+    const u0 = (px0 + BW / 2) / BW;
+    const u1 = (px1 + BW / 2) / BW;
+    const v0 = Math.max(0, (py0 - baseLift) / BH);
+    const v1 = Math.min(1, (py1 - baseLift) / BH);
+    const uvAttr = vinylGeo.attributes.uv;
+    for (let i = 0; i < uvAttr.count; i++) {
+      const lu = uvAttr.getX(i);
+      const lv = uvAttr.getY(i);
+      uvAttr.setXY(i, u0 + lu * (u1 - u0), v0 + lv * (v1 - v0));
+    }
+    uvAttr.needsUpdate = true;
+
+    const vinylMesh = new THREE.Mesh(vinylGeo, boardMat);
+    vinylMesh.position.set(cx, cy, 0.042);
+    vinylMesh.castShadow = true;
+    vinylMesh.receiveShadow = true;
+    g.add(vinylMesh);
+
+    const backMesh = createBox(pw, ph, 0.02, sharedMats.matWood, true, true);
+    backMesh.position.set(cx, cy, 0.028);
+    g.add(backMesh);
+  }
+
+  // Clean 4-sided wooden inner reveal lining the 126 x 126 cm cutout edges
+  const revealT = 0.016;
+  const revealD = 0.064;
+  const revealZ = 0.01;
+  const revealTop = createBox(1.26 + revealT * 2, revealT, revealD, sharedMats.matWood);
+  revealTop.position.set((holeX0 + holeX1) / 2, holeY1 + revealT / 2, revealZ);
+  const revealBot = createBox(1.26 + revealT * 2, revealT, revealD, sharedMats.matWood);
+  revealBot.position.set((holeX0 + holeX1) / 2, holeY0 - revealT / 2, revealZ);
+  const revealLeft = createBox(revealT, 1.26, revealD, sharedMats.matWood);
+  revealLeft.position.set(holeX0 - revealT / 2, (holeY0 + holeY1) / 2, revealZ);
+  const revealRight = createBox(revealT, 1.26, revealD, sharedMats.matWood);
+  revealRight.position.set(holeX1 + revealT / 2, (holeY0 + holeY1) / 2, revealZ);
+  g.add(revealTop, revealBot, revealLeft, revealRight);
+
+  // Rear structural wood framing engineered around the cutout so zero studs cross the glass
+  const studT = 0.044;
+  const topWood = createBox(BW, studT, studT, sharedMats.matWood);
+  topWood.position.set(0, topY - studT / 2, -0.004);
+  const botWood = createBox(BW, studT, studT, sharedMats.matWood);
+  botWood.position.set(0, baseLift + studT / 2, -0.004);
+  // Middle horizontal rail only spans solid right zone + left strip (clear of window hole)
+  const midRightW = BW / 2 - holeX1;
+  const midRightWood = createBox(midRightW, studT, studT, sharedMats.matWood);
+  midRightWood.position.set(holeX1 + midRightW / 2, baseLift + BH / 2, -0.004);
+  const midLeftW = holeX0 - -BW / 2;
+  const midLeftWood = createBox(midLeftW, studT, studT, sharedMats.matWood);
+  midLeftWood.position.set(-BW / 2 + midLeftW / 2, baseLift + BH / 2, -0.004);
+  // Window header & sill structural braces
+  const winHeader = createBox(1.26 + studT * 2, studT, studT, sharedMats.matWood);
+  winHeader.position.set((holeX0 + holeX1) / 2, holeY1 + studT / 2, -0.004);
+  const winSill = createBox(1.26 + studT * 2, studT, studT, sharedMats.matWood);
+  winSill.position.set((holeX0 + holeX1) / 2, holeY0 - studT / 2, -0.004);
+  g.add(topWood, botWood, midRightWood, midLeftWood, winHeader, winSill);
+
+  const studXs = [
+    -BW / 2 + studT / 2, // Left edge (-2.728)
+    holeX0 - studT / 2, // Left jamb of cutout (-2.222)
+    holeX1 + studT / 2, // Right jamb of cutout (-0.918)
+    0.3,
+    1.52,
+    BW / 2 - studT / 2, // Right edge (+2.728)
+  ];
+  for (let i = 0; i < studXs.length; i++) {
+    const sx = studXs[i];
+    const stud = createBox(studT, BH, studT, sharedMats.matWood);
+    stud.position.set(sx, baseLift + BH / 2, -0.004);
+    g.add(stud);
+
+    if (i === 0 || i === 2 || i === 4 || i === 5) {
+      const foot = createBox(0.055, 0.036, 0.14, sharedMats.matWood);
+      foot.position.set(sx, 0.018, 0.02);
+      g.add(foot);
+    }
+  }
+
+  return { group: g, footprint: { w: BW + 0.04, d: 0.16 }, badgeY: topY + 0.24 };
 }
 
 function buildRedCarpetMesh(sharedMats) {
-  // Full-floor ceremonial red carpet covering the Meeting Room interior (5.36 x 8.56 m)
-  // Ultra-crisp 0.005 m thickness (y = 0.0025) so Roll-Up feet (0.016 m) & Board 660 feet (0.036 m) sit cleanly ON TOP!
+  // Full-floor ceremonial red carpet covering the Meeting Room interior (5.36 x 8.93 m)
+  // Ultra-crisp 0.005 m thickness (y = 0.0025) so Roll-Up feet (0.016 m) & Backdrop feet (0.036 m) sit cleanly ON TOP!
   const W = 5.36;
-  const L = 8.56;
+  const L = 8.93;
   const g = new THREE.Group();
 
   const carpetMesh = createBox(W, 0.005, L, sharedMats.matRedCarpet, false, true);
@@ -834,9 +963,9 @@ function buildRedCarpetMesh(sharedMats) {
   g.add(carpetMesh);
 
   // Ceremonial cream-white edge border tape notched cleanly around all 3 protruding structural pillars:
-  //   1. Back-left corner pillar: 40x29 cm -> x in [-2.70, -2.41], z in [-4.30, -3.90]
-  //   2. Mid-left bay pillar:     40x29 cm -> x in [-2.70, -2.41], z in [+1.90, +2.30]
-  //   3. Back-right corner pillar: 32x38 cm -> x in [+2.38, +2.70], z in [-4.30, -3.92]
+  //   1. Back-left corner pillar: 40x29 cm -> x in [-2.70, -2.41], z in [-4.485, -4.085]
+  //   2. Mid-left bay pillar:     40x29 cm -> x in [-2.70, -2.41], z in [+1.475, +1.875]
+  //   3. Back-right corner pillar: 32x38 cm -> x in [+2.38, +2.70], z in [-4.485, -4.105]
   const trimMat = sharedMats.matCarpetTrim;
   const trimThick = 0.024;
   const trimH = 0.0056; // top = 0.0058 (cleanly above carpet 0.005, well below Roll-Up feet 0.016)
@@ -844,16 +973,16 @@ function buildRedCarpetMesh(sharedMats) {
 
   const xL = -W / 2 + 0.06; // -2.62
   const xR = W / 2 - 0.06; // +2.62
-  const zB = -L / 2 + 0.06; // -4.22
-  const zF = L / 2 - 0.06; // +4.22
+  const zB = -L / 2 + 0.06; // -4.405
+  const zF = L / 2 - 0.06; // +4.405
 
   // Pillar notch clearances (+0.06 m from each pillar face)
   const pLeftX = -2.35;
-  const pBackLeftZ = -3.84;
-  const pMidZ0 = 1.84;
-  const pMidZ1 = 2.36;
+  const pBackLeftZ = -4.025;
+  const pMidZ0 = 1.415;
+  const pMidZ1 = 1.935;
   const pRightX = 2.32;
-  const pBackRightZ = -3.86;
+  const pBackRightZ = -4.045;
 
   function addTrimSeg(x0, z0, x1, z1) {
     const dx = Math.abs(x1 - x0);
@@ -968,7 +1097,8 @@ function getShortBadgeText(rec) {
   }
   if (rec.type === 'table_purple') return `โต๊ะ #${rec.seqNum}`;
   if (isRollupType(rec.type)) return `Roll-Up #${rec.seqNum}`;
-  if (rec.type === 'board_660') return `บอร์ด #${rec.seqNum}`;
+  if (rec.type === 'board_660') return `Backdrop #${rec.seqNum}`;
+  if (rec.type === 'board_cutout') return `Backdrop กระจก #${rec.seqNum}`;
   return `#${rec.seqNum}`;
 }
 
@@ -1027,26 +1157,26 @@ function buildItemBadgeSprite(rec, badgeY, isSelected = false) {
 // =========================================================================
 
 function createVipPathFloorTexture() {
-  // Covers the interior room floor (5.40 x 8.60 m -> 540 x 860 px * 2 = 1080 x 1720 px)
+  // Covers the interior room floor (5.40 x 8.97 m -> 1080 x 1794 px)
   const W = 1080;
-  const H = 1720;
+  const H = 1794;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Map room (x in [-2.7, 2.7], z in [-4.3, 4.3]) to canvas (u in [0, W], v in [0, H])
+  // Map room (x in [-2.7, 2.7], z in [-4.485, 4.485]) to canvas (u in [0, W], v in [0, H])
   const toU = (x) => ((x + HALF_W) / ROOM_W) * W;
   const toV = (z) => ((z + HALF_L) / ROOM_L) * H;
   const pxPerM = W / ROOM_W; // 200 px / m
 
-  // 150 cm wide VIP reception path from right sliding entrance door (x=2.68, z=2.45)
-  // turning gracefully into central reception aisle (x=0.65) and up to 230 cm TORNOS window (x=0.15, z=-3.40)
+  // 150 cm wide VIP reception path from right sliding entrance door (x=2.68, z=2.265)
+  // turning gracefully into central reception aisle (x=0.72) and up to 230 cm TORNOS window (x=0.15, z=-3.58)
   const pathPoints = [
-    [toU(2.68), toV(2.45)],
-    [toU(0.72), toV(2.45)],
-    [toU(0.72), toV(-1.6)],
-    [toU(0.15), toV(-3.4)],
+    [toU(2.68), toV(2.265)],
+    [toU(0.72), toV(2.265)],
+    [toU(0.72), toV(-1.75)],
+    [toU(0.15), toV(-3.58)],
   ];
 
   ctx.save();
@@ -1091,7 +1221,7 @@ function createVipPathFloorTexture() {
   ctx.strokeStyle = 'rgba(2, 132, 199, 0.75)';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect(toU(-1.0), toV(-4.18), 2.3 * pxPerM, 0.92 * pxPerM, 26);
+  ctx.roundRect(toU(-1.0), toV(-HALF_L + 0.12), 2.3 * pxPerM, 0.92 * pxPerM, 26);
   ctx.fill();
   ctx.stroke();
 
@@ -1116,8 +1246,8 @@ function createVipPathFloorTexture() {
   }
 
   // Entry arrows pointing left (-X)
-  drawChevron(toU(2.15), toV(2.45), -Math.PI / 2);
-  drawChevron(toU(1.42), toV(2.45), -Math.PI / 2);
+  drawChevron(toU(2.15), toV(2.265), -Math.PI / 2);
+  drawChevron(toU(1.42), toV(2.265), -Math.PI / 2);
   // Main walkway arrows pointing back (-Z) toward TORNOS window
   drawChevron(toU(0.72), toV(1.2), 0);
   drawChevron(toU(0.72), toV(-0.2), 0);
@@ -1143,9 +1273,9 @@ function createVipPathFloorTexture() {
     ctx.fillText(label, cx, cy + 1);
   }
 
-  drawFloorPill(toU(1.72), toV(3.15), 'ทางเข้า VIP (190 ซม.)');
+  drawFloorPill(toU(1.72), toV(2.96), 'ทางเข้า VIP (190 ซม.)');
   drawFloorPill(toU(0.72), toV(0.48), 'ทางเดิน VIP 150 ซม.');
-  drawFloorPill(toU(0.15), toV(-3.72), 'จุดชมห้อง TORNOS (230 ซม.)');
+  drawFloorPill(toU(0.15), toV(-3.9), 'จุดชมห้อง TORNOS (230 ซม.)');
 
   ctx.restore();
 
@@ -1287,14 +1417,14 @@ export const ARTWORK_SPECS = {
     webglMaxEdge: MAX_WEBGL_TEXTURE_EDGE,
   },
   board_660: {
-    label: 'บอร์ดไวนิล 660',
-    cmW: 650,
-    cmH: 240,
-    cmText: '650 × 240 ซม.',
-    ratioText: '65 : 24 (แนวนอนยาว)',
-    targetRatio: 650 / 240, // 2.7083
-    minRatio: 2.57,
-    maxRatio: 2.84,
+    label: 'Backdrop ฝั่งผนัง',
+    cmW: 550,
+    cmH: 250,
+    cmText: '550 × 250 ซม.',
+    ratioText: '11 : 5 (550×250 ซม.)',
+    targetRatio: 550 / 250, // 2.20
+    minRatio: 2.09,
+    maxRatio: 2.31,
     maxLongEdge: 1920,
     webglMaxEdge: MAX_WEBGL_TEXTURE_EDGE,
   },
@@ -1302,8 +1432,12 @@ export const ARTWORK_SPECS = {
 
 export function getArtworkSpecForType(type) {
   if (type === 'rollup_1' || type === 'rollup_2') return ARTWORK_SPECS.rollup;
-  if (type === 'board_660') return ARTWORK_SPECS.board_660;
+  if (type === 'board_660' || type === 'board_cutout') return ARTWORK_SPECS.board_660;
   return null;
+}
+
+function isBoardType(type) {
+  return type === 'board_660' || type === 'board_cutout';
 }
 
 function isRollupType(type) {
@@ -1433,13 +1567,19 @@ export const ITEM_CATALOG = {
     defaultRotDeg: 0,
   },
   board_660: {
-    label: 'บอร์ดไวนิล 660 (576×213 ซม. · ไฟล์ 650×240)',
-    shortLabel: 'บอร์ดไวนิล 660',
-    defaultPos: { x: -2.6, z: -1.0 },
+    label: 'Backdrop ฝั่งผนัง (550×250 ซม.)',
+    shortLabel: 'Backdrop ฝั่งผนัง',
+    defaultPos: { x: -2.6, z: -1.305 },
+    defaultRotDeg: 90,
+  },
+  board_cutout: {
+    label: 'Backdrop เจาะช่องกระจก (550×250 ซม.)',
+    shortLabel: 'Backdrop เจาะกระจก',
+    defaultPos: { x: -2.6, z: -1.305 },
     defaultRotDeg: 90,
   },
   carpet_red: {
-    label: 'พรมแดงเต็มห้องประชุม (540×860)',
+    label: 'พรมแดงเต็มห้องประชุม (540×897)',
     shortLabel: 'พรมแดงเต็มห้อง',
     defaultPos: { x: 0, z: 0 },
     defaultRotDeg: 0,
@@ -1449,11 +1589,11 @@ export const ITEM_CATALOG = {
 };
 
 export const RECOMMENDED_PRESET = [
-  { type: 'board_660', x: -2.6, z: -1.0, rotDeg: 90 },
-  { type: 'rollup_1', x: -1.45, z: -3.55, rotDeg: 18 },
-  { type: 'rollup_2', x: 1.75, z: -3.55, rotDeg: -18 },
-  { type: 'table_purple', x: -1.45, z: -1.9, rotDeg: 90 },
-  { type: 'table_purple', x: -1.45, z: 0.1, rotDeg: 90 },
+  { type: 'board_660', x: -2.6, z: -1.305, rotDeg: 90 },
+  { type: 'rollup_1', x: -1.45, z: -3.72, rotDeg: 18 },
+  { type: 'rollup_2', x: 1.75, z: -3.72, rotDeg: -18 },
+  { type: 'table_purple', x: -1.45, z: -2.05, rotDeg: 90 },
+  { type: 'table_purple', x: -1.45, z: -0.05, rotDeg: 90 },
 ];
 
 // =========================================================================
@@ -1595,7 +1735,7 @@ export function createExhibitionManager({
   };
 
   function getDefaultTextureForRecord(rec) {
-    if (rec.type === 'board_660') return defaultMockupTextures.board_660;
+    if (isBoardType(rec.type)) return defaultMockupTextures.board_660;
     if (isRollupType(rec.type)) {
       if (rec.type === 'rollup_2') return defaultMockupTextures.rollup_2;
       return rec.seqNum % 2 === 0 ? defaultMockupTextures.rollup_2 : defaultMockupTextures.rollup_1;
@@ -2025,17 +2165,17 @@ export function createExhibitionManager({
 
     const boundsList = nonFixed.map((rec) => ({ rec, b: getItemBounds(rec) }));
 
-    // 1. Sliding entrance door obstruction (190 cm door on +X wall, z in [1.50, 3.40]; clearance zone x > 1.75 & z in [1.3, 3.6])
+    // 1. Sliding entrance door obstruction (190 cm door on +X wall, z in [1.315, 3.215]; clearance zone x > 1.75 & z in [1.12, 3.42])
     for (const { rec, b } of boundsList) {
-      if (b.maxX > 1.75 && b.maxZ > 1.3 && b.minZ < 3.6) {
+      if (b.maxX > 1.75 && b.maxZ > 1.12 && b.minZ < 3.42) {
         addItemWarn(rec.id, 'ขวางทางเข้าประตูบานเลื่อน (190 ซม.)');
         roomWarnings.push(`${rec.label} ขวางทางเข้าประตูบานเลื่อน 190 ซม.`);
       }
     }
 
-    // 2. 230 cm TORNOS observation window sightline (x in [-1.1, 1.4] & z < -3.4)
+    // 2. 230 cm TORNOS observation window sightline (x in [-1.1, 1.4] & z < -3.58)
     for (const { rec, b } of boundsList) {
-      if (b.maxX > -1.1 && b.minX < 1.4 && b.minZ < -3.4) {
+      if (b.maxX > -1.1 && b.minX < 1.4 && b.minZ < -3.58) {
         const isTall = rec.type !== 'table_purple';
         addItemWarn(
           rec.id,
@@ -2197,12 +2337,12 @@ export function createExhibitionManager({
       -HALF_W + WALL_CLEARANCE + halfX, // Left wall flush
       HALF_W - WALL_CLEARANCE - halfX, // Right wall flush
     ];
-    // Left pillars inner face (x = -2.41) when near back-left or mid-left pillar Z range
-    if (sz - halfZ < -3.85 || (sz + halfZ > 1.85 && sz - halfZ < 2.35)) {
+    // Left pillars inner face (x = -2.41) when near back-left (-4.485..-4.085) or mid-left (+1.475..+1.875) pillar Z range
+    if (sz - halfZ < -4.04 || (sz + halfZ > 1.43 && sz - halfZ < 1.92)) {
       xTargets.push(-2.41 + WALL_CLEARANCE + halfX);
     }
     // Back-right pillar inner face (x = +2.38)
-    if (sz - halfZ < -3.88) {
+    if (sz - halfZ < -4.06) {
       xTargets.push(2.38 - WALL_CLEARANCE - halfX);
     }
 
@@ -2210,15 +2350,18 @@ export function createExhibitionManager({
       -HALF_L + WALL_CLEARANCE + halfZ, // Back wall flush
       HALF_L - WALL_CLEARANCE - halfZ, // Front wall flush
     ];
-    // Left pillar Z faces when item is close to left wall
+    // Left pillar Z faces when item is close to left wall (plus centered 556 cm clear bay snap for 550 cm Backdrops!)
     if (sx - halfX < -2.35) {
-      zTargets.push(-3.9 + WALL_CLEARANCE + halfZ);
-      zTargets.push(1.9 - WALL_CLEARANCE - halfZ);
-      zTargets.push(2.3 + WALL_CLEARANCE + halfZ);
+      zTargets.push(-4.085 + WALL_CLEARANCE + halfZ);
+      zTargets.push(1.475 - WALL_CLEARANCE - halfZ);
+      zTargets.push(1.875 + WALL_CLEARANCE + halfZ);
+      if (isBoardType(rec.type)) {
+        zTargets.push(-1.305); // Exact center of 556 cm clear bay (3 cm equal gap on each pillar side!)
+      }
     }
     // Back-right pillar Z face when close to right wall
     if (sx + halfX > 2.35) {
-      zTargets.push(-3.92 + WALL_CLEARANCE + halfZ);
+      zTargets.push(-4.105 + WALL_CLEARANCE + halfZ);
     }
 
     if (!snappedX) {
@@ -2366,6 +2509,13 @@ export function createExhibitionManager({
         map: defaultMockupTextures.board_660 || null,
       });
       built = buildWallBoard660Mesh(artworkMat, sharedMats);
+    } else if (type === 'board_cutout') {
+      artworkMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.45,
+        map: defaultMockupTextures.board_660 || null,
+      });
+      built = buildWallBoardCutoutMesh(artworkMat, sharedMats);
     } else if (type === 'carpet_red') {
       built = buildRedCarpetMesh(sharedMats);
     } else {
@@ -3457,7 +3607,7 @@ export function createExhibitionManager({
   function exportLogsJson() {
     const payload = {
       exportedAt: new Date().toISOString(),
-      room: 'อาคารทันตพัฒนรักษ์ 3D Plan (860×540×300 cm)',
+      room: 'อาคารทันตพัฒนรักษ์ 3D Plan (897×540×300 cm)',
       pinnedVersionId,
       currentLayout: serializeItems(),
       versions: cachedVersions,

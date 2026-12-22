@@ -48,9 +48,9 @@
           <div class="brand-text">
             <div class="brand-title-row">
               <h1>3D Room Perspective</h1>
-              <span class="app-ver-pill">v2.0.0</span>
+              <span class="app-ver-pill">v2.1.0</span>
             </div>
-            <p class="subtitle">ยาว 860 ซม. (660 + 200) · กว้าง 540 ซม. · สูง 300 ซม.</p>
+            <p class="subtitle">ยาว 897 ซม. (ช่วงเสา 556 + ผนังต่อ 261) · กว้าง 540 ซม. · สูง 300 ซม.</p>
           </div>
         </div>
 
@@ -75,7 +75,7 @@
             aria-label="เปิดการ์ดจัดนิทรรศการและกู้คืนเวอร์ชัน"
             aria-expanded="false"
             aria-controls="exhibition-drawer"
-            title="จัดนิทรรศการ (โต๊ะ / Roll-Up / บอร์ด 660)"
+            title="จัดนิทรรศการ (โต๊ะ / Roll-Up / Backdrop ฝั่งผนัง)"
           >
             <i data-lucide="layout-grid" data-size="18"></i>
             <span class="btn-label">จัดนิทรรศการ</span>
@@ -184,12 +184,12 @@
             <dd>300 ซม. (3.00 ม.)</dd>
           </div>
           <div class="spec-row">
-            <dt>ฝั่งซ้าย (ฝั่งปิด + เสา)</dt>
-            <dd>660 ซม. + ช่องกระจก 2 บาน</dd>
+            <dt>ฝั่งผนัง (ช่วงเสาถึงเสา)</dt>
+            <dd>556 ซม. (รวมเสา 636 ซม.) + ช่องกระจก 126×126 ซม.</dd>
           </div>
           <div class="spec-row">
             <dt>ผนังต่อด้านติดนอกอาคาร</dt>
-            <dd>+200 ซม. (2.00 ม.) รวมยาว 860 ซม.</dd>
+            <dd>+261 ซม. (2.61 ม.) รวมยาว 897 ซม.</dd>
           </div>
           <div class="spec-row">
             <dt>เสามุมห้อง</dt>
@@ -232,7 +232,7 @@
             <input type="checkbox" id="toggle-dimensions" checked />
             <span class="toggle-meta">
               <strong>แสดงเส้นบอกระยะ (ซม.)</strong>
-              <small>660 ซม., +200 ซม., 230 ซม., สูง 300 ซม.</small>
+              <small>ฝั่งผนัง 556 ซม., +261 ซม., 230 ซม., สูง 300 ซม.</small>
             </span>
           </label>
 
@@ -347,7 +347,7 @@
 
         <!-- 2x2 Visual Grid for Adding Exhibition Items -->
         <section class="ex-section" aria-label="เพิ่มชิ้นงานนิทรรศการ">
-          <h3 class="ex-section-title">เพิ่มชิ้นงาน (Grid 2×2 · แยกอิสระ)</h3>
+          <h3 class="ex-section-title">เพิ่มชิ้นงาน (แยกอิสระ)</h3>
           <div class="ex-add-grid-2x2">
             <button type="button" class="ex-tile-btn" data-add-item="table_purple">
               <div class="ex-tile-media ex-tile-table" aria-hidden="true">
@@ -384,19 +384,32 @@
               </div>
               <div class="ex-tile-meta">
                 <strong>พรมแดงติดพื้น</strong>
-                <small>เต็มห้องประชุม 540×860</small>
+                <small>เต็มห้องประชุม 540×897</small>
               </div>
             </button>
 
             <button type="button" class="ex-tile-btn" data-add-item="board_660">
               <div class="ex-tile-media ex-tile-board" aria-hidden="true">
                 <img src="/assets/building.jpg" alt="" class="ex-tile-img" />
-                <span class="ex-tile-wood-tag">โครงไม้</span>
+                <span class="ex-tile-wood-tag">ทึบเต็มแผ่น</span>
                 <span class="ex-tile-plus"><i data-lucide="plus" data-size="13" data-stroke="2.5"></i></span>
               </div>
               <div class="ex-tile-meta">
-                <strong>บอร์ดไวนิล 660</strong>
-                <small>576×213 ซม. (สัดส่วนไฟล์ 650×240)</small>
+                <strong>Backdrop ฝั่งผนัง</strong>
+                <small>550×250 ซม. · โครงไม้</small>
+              </div>
+            </button>
+
+            <button type="button" class="ex-tile-btn ex-tile-wide" data-add-item="board_cutout">
+              <div class="ex-tile-media ex-tile-board ex-tile-cutout" aria-hidden="true">
+                <img src="/assets/building.jpg" alt="" class="ex-tile-img" />
+                <span class="mini-cutout-hole" title="ช่องกระจกฝั่งซ้าย 126×126 ซม."></span>
+                <span class="ex-tile-wood-tag ex-tile-cutout-tag">เจาะช่องกระจกซ้าย 126×126</span>
+                <span class="ex-tile-plus"><i data-lucide="plus" data-size="13" data-stroke="2.5"></i></span>
+              </div>
+              <div class="ex-tile-meta">
+                <strong>Backdrop ฝั่งผนัง (เจาะช่องกระจก)</strong>
+                <small>550×250 ซม. · ห่างซ้าย 55 · สูง 80–206 ซม.</small>
               </div>
             </button>
           </div>
@@ -548,7 +561,7 @@
           <div id="ex-upload-feedback" class="ex-upload-feedback" hidden role="status" aria-live="polite"></div>
 
           <div id="ex-dz-no-items" class="ex-dz-no-items" hidden>
-            ยังไม่มี Roll-Up หรือ บอร์ดไวนิล 660 ในห้อง — คลิกเพิ่มชิ้นงานด้านบน หรือกด “อัปโหลดหลาย Roll-Up” ได้ทันที
+            ยังไม่มี Roll-Up หรือ Backdrop ฝั่งผนัง ในห้อง — คลิกเพิ่มชิ้นงานด้านบน หรือกด “อัปโหลดหลาย Roll-Up” ได้ทันที
           </div>
 
           <div id="ex-dropzone" class="ex-dropzone" tabindex="0" role="button" aria-label="ลากภาพมาวาง หรือคลิกเพื่ออัปโหลดภาพออกแบบจริง">
@@ -722,7 +735,7 @@
           <button type="button" class="cam-btn is-active" data-cam="cutaway"><i data-lucide="box" data-size="15"></i><span>มุมมองรวม 3D</span></button>
           <button type="button" class="cam-btn" data-cam="interior"><i data-lucide="eye" data-size="15"></i><span>ภายในห้อง</span></button>
           <button type="button" class="cam-btn" data-cam="tornos"><i data-lucide="cpu" data-size="15"></i><span>มองทะลุ 230 (TORNOS)</span></button>
-          <button type="button" class="cam-btn" data-cam="left"><i data-lucide="columns-3" data-size="15"></i><span>ฝั่งซ้าย 660 ซม.</span></button>
+          <button type="button" class="cam-btn" data-cam="left"><i data-lucide="columns-3" data-size="15"></i><span>ฝั่งผนัง</span></button>
           <button type="button" class="cam-btn" data-cam="back"><i data-lucide="rectangle-horizontal" data-size="15"></i><span>ช่องกระจก 230 ซม.</span></button>
           <button type="button" class="cam-btn" data-cam="right"><i data-lucide="door-open" data-size="15"></i><span>ฝั่งกระจก+ประตู</span></button>
           <button type="button" class="cam-btn" data-cam="exterior"><i data-lucide="building-2" data-size="15"></i><span>ด้านนอกอาคาร</span></button>

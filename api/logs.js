@@ -45,6 +45,7 @@ const ALLOWED_ITEM_TYPES = new Set([
   'rollup_1',
   'rollup_2',
   'board_660',
+  'board_cutout',
   'carpet_red',
 ]);
 const MAX_ITEMS_PER_VERSION = 60;

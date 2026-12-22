@@ -7,7 +7,7 @@
 
 const DEFAULT_ROOM_DIMS = {
   widthCm: 540,
-  lengthCm: 860,
+  lengthCm: 897,
   heightCm: 300,
 };
 
@@ -15,8 +15,9 @@ const FOOTPRINT_CM_BY_TYPE = {
   table_purple: { w: 150, d: 45, fill: '#6d28d9', stroke: '#3b0764', label: 'โต๊ะพับคลุมผ้าม่วง' },
   rollup_1: { w: 80, d: 34, fill: '#0f766e', stroke: '#134e4a', label: 'Roll-Up (80×200)' },
   rollup_2: { w: 80, d: 34, fill: '#0f766e', stroke: '#134e4a', label: 'Roll-Up (80×200)' },
-  board_660: { w: 576, d: 16, fill: '#4c1d95', stroke: '#d97706', label: 'บอร์ดไวนิล 660' },
-  carpet_red: { w: 536, d: 856, fill: '#dc2626', stroke: '#991b1b', label: 'พรมแดงเต็มห้อง' },
+  board_660: { w: 550, d: 16, fill: '#4c1d95', stroke: '#d97706', label: 'Backdrop ฝั่งผนัง' },
+  board_cutout: { w: 550, d: 16, fill: '#0e7490', stroke: '#d97706', label: 'Backdrop เจาะกระจก' },
+  carpet_red: { w: 536, d: 893, fill: '#dc2626', stroke: '#991b1b', label: 'พรมแดงเต็มห้อง' },
 };
 
 function escapeHtml(str) {
@@ -78,7 +79,7 @@ function buildFloorplanSvg({ items, widthCm, lengthCm, hasCarpet }) {
   // Red Carpet underlay (notched visually around pillars)
   const carpetLayer = hasCarpet
     ? `<rect x="${padL + 4}" y="${padT + 4}" width="${widthCm - 8}" height="${lengthCm - 8}" fill="rgba(220, 38, 38, 0.14)" stroke="#dc2626" stroke-width="2" stroke-dasharray="8 4" />
-       <text x="${padL + widthCm - 14}" y="${padT + lengthCm - 14}" text-anchor="end" font-size="13" font-weight="700" fill="#b91c1c">ปูพรมแดงเต็มห้อง (540×860 ซม.)</text>`
+       <text x="${padL + widthCm - 14}" y="${padT + lengthCm - 14}" text-anchor="end" font-size="13" font-weight="700" fill="#b91c1c">ปูพรมแดงเต็มห้อง (540×${lengthCm} ซม.)</text>`
     : '';
 
   // Non-fixed exhibition items drawn to exact scale with orientation arrows & offset callouts
@@ -101,13 +102,18 @@ function buildFloorplanSvg({ items, widthCm, lengthCm, hasCarpet }) {
     const hw = fp.w / 2;
     const hd = fp.d / 2;
     const arrowY = hd + 14;
-    const isBoard = it.type === 'board_660';
+    const isBoard = it.type === 'board_660' || it.type === 'board_cutout';
+    const cutoutBand =
+      it.type === 'board_cutout'
+        ? `<rect x="${-hw + 55}" y="${-hd - 1}" width="126" height="${fp.d + 2}" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8" />`
+        : '';
 
     itemShapes += `
       <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)})">
         <g transform="rotate(${svgRot})">
           <rect x="${-hw}" y="${-hd}" width="${fp.w}" height="${fp.d}" rx="${isBoard ? 3 : 5}"
                 fill="${fp.fill}" fill-opacity="0.88" stroke="${fp.stroke}" stroke-width="2.5" />
+          ${cutoutBand}
           <!-- Front face indicator strip (+Z local) -->
           <line x1="${-hw + 4}" y1="${hd - 2}" x2="${hw - 4}" y2="${hd - 2}" stroke="#fbbf24" stroke-width="3.5" />
           <!-- Front orientation arrow -->
@@ -130,20 +136,21 @@ function buildFloorplanSvg({ items, widthCm, lengthCm, hasCarpet }) {
   // Back window (230 cm): x in [-1.00, +1.30] -> local X 170..400
   const bwX0 = padL + 170;
   const bwW = 230;
-  // Left windows (120 cm each): z in [-3.40, -2.20] -> Y 90..210; z in [0.20, 1.40] -> Y 450..570
-  const lw1Y = padT + 90;
-  const lw2Y = padT + 450;
-  // Right 3-pane glass wall: z in [-2.50, +0.95] -> Y 180..525 (height 345)
+  // Left windows (126 cm each, aligned with 556 cm clear bay & 55 cm backdrop offset):
+  // Win 1: z in [-3.505, -2.245] -> Y 98..224; Win 2: z in [-0.365, +0.895] -> Y 412..538
+  const lw1Y = padT + 98;
+  const lw2Y = padT + 412;
+  // Right 3-pane glass wall (345 cm): z in [-2.685, +0.765] -> Y 180..525
   const rGlassY = padT + 180;
   const rGlassH = 345;
-  // Right pier: z in [0.95, 1.50] -> Y 525..580 (height 55)
+  // Right pier (55 cm): Y 525..580
   const rPierY = padT + 525;
-  // Right sliding door (190 cm): z in [1.50, 3.40] -> Y 580..770 (height 190)
+  // Right sliding door (190 cm): Y 580..770
   const rDoorY = padT + 580;
   const rDoorH = 190;
 
   return `
-  <svg viewBox="0 0 ${svgW} ${svgH}" class="floorplan-svg" role="img" aria-label="ผังจัดวาง 2D ห้องประชุม 860×540 ซม.">
+  <svg viewBox="0 0 ${svgW} ${svgH}" class="floorplan-svg" role="img" aria-label="ผังจัดวาง 2D ห้องประชุม ${lengthCm}×${widthCm} ซม.">
     <defs>
       <marker id="dim-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
@@ -179,9 +186,9 @@ function buildFloorplanSvg({ items, widthCm, lengthCm, hasCarpet }) {
     <rect x="${bwX0}" y="${padT - 8}" width="${bwW}" height="16" fill="#bae6fd" stroke="#0284c7" stroke-width="2.5" />
     <text x="${bwX0 + bwW / 2}" y="${padT - 15}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">หน้าต่างกระจก 230 ซม.</text>
 
-    <!-- Left 2x Square Interior Windows (120 cm each) -->
-    <rect x="${padL - 8}" y="${lw1Y}" width="16" height="120" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
-    <rect x="${padL - 8}" y="${lw2Y}" width="16" height="120" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+    <!-- Left 2x Square Interior Windows (126 cm each) -->
+    <rect x="${padL - 8}" y="${lw1Y}" width="16" height="126" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+    <rect x="${padL - 8}" y="${lw2Y}" width="16" height="126" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
 
     <!-- Right 3-Pane Frameless Glass Curtain Wall (345 cm) -->
     <rect x="${padL + widthCm - 7}" y="${rGlassY}" width="14" height="${rGlassH}" fill="#cffafe" stroke="#0891b2" stroke-width="2" />
@@ -202,9 +209,9 @@ function buildFloorplanSvg({ items, widthCm, lengthCm, hasCarpet }) {
     <!-- Back-left pillar: 29 x 40 cm -->
     <rect x="${padL}" y="${padT}" width="29" height="40" fill="#475569" stroke="#0f172a" stroke-width="1.5" />
     <text x="${padL + 35}" y="${padT + 25}" font-size="10.5" font-weight="600" fill="#475569">เสา 40×29</text>
-    <!-- Mid-left pillar (end of 660 cm bay): 29 x 40 cm -->
-    <rect x="${padL}" y="${padT + 620}" width="29" height="40" fill="#475569" stroke="#0f172a" stroke-width="1.5" />
-    <text x="${padL + 35}" y="${padT + 644}" font-size="10.5" font-weight="600" fill="#475569">เสา 40×29</text>
+    <!-- Mid-left pillar (after 40 cm corner pillar + 556 cm clear wall = Y 596..636): 29 x 40 cm -->
+    <rect x="${padL}" y="${padT + 596}" width="29" height="40" fill="#475569" stroke="#0f172a" stroke-width="1.5" />
+    <text x="${padL + 35}" y="${padT + 620}" font-size="10.5" font-weight="600" fill="#475569">เสา 40×29</text>
     <!-- Back-right pillar: 32 x 38 cm -->
     <rect x="${padL + widthCm - 32}" y="${padT}" width="32" height="38" fill="#475569" stroke="#0f172a" stroke-width="1.5" />
     <text x="${padL + widthCm - 38}" y="${padT + 24}" text-anchor="end" font-size="10.5" font-weight="600" fill="#475569">เสา 32×38</text>
@@ -218,12 +225,12 @@ function buildFloorplanSvg({ items, widthCm, lengthCm, hasCarpet }) {
     <rect x="${padL + widthCm / 2 - 68}" y="${padT + lengthCm + 26}" width="136" height="24" rx="12" fill="#0f172a" />
     <text x="${padL + widthCm / 2}" y="${padT + lengthCm + 42}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">กว้าง ${widthCm} ซม.</text>
 
-    <!-- Left Bay 660 cm + Ext 200 cm -->
-    <line x1="${padL - 34}" y1="${padT}" x2="${padL - 34}" y2="${padT + 660}" stroke="#475569" stroke-width="1.5" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)" />
-    <text x="${padL - 44}" y="${padT + 330}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" transform="rotate(-90, ${padL - 44}, ${padT + 330})">ช่วงเสาหลัก 660 ซม.</text>
+    <!-- Left Clear Bay 556 cm (Y 40..596) + Ext 261 cm (Y 636..897) -->
+    <line x1="${padL - 34}" y1="${padT + 40}" x2="${padL - 34}" y2="${padT + 596}" stroke="#475569" stroke-width="1.5" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)" />
+    <text x="${padL - 44}" y="${padT + 318}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" transform="rotate(-90, ${padL - 44}, ${padT + 318})">ฝั่งผนัง (เสาถึงเสา 556 ซม.)</text>
 
-    <line x1="${padL - 34}" y1="${padT + 660}" x2="${padL - 34}" y2="${padT + lengthCm}" stroke="#475569" stroke-width="1.5" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)" />
-    <text x="${padL - 44}" y="${padT + 760}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" transform="rotate(-90, ${padL - 44}, ${padT + 760})">200 ซม.</text>
+    <line x1="${padL - 34}" y1="${padT + 636}" x2="${padL - 34}" y2="${padT + lengthCm}" stroke="#475569" stroke-width="1.5" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)" />
+    <text x="${padL - 44}" y="${padT + 766}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" transform="rotate(-90, ${padL - 44}, ${padT + 766})">261 ซม.</text>
 
     <!-- Total Length 860 cm (far left) -->
     <line x1="${padL - 76}" y1="${padT}" x2="${padL - 76}" y2="${padT + lengthCm}" stroke="#1e293b" stroke-width="1.8" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)" />
@@ -251,6 +258,7 @@ export function generateSetupSheetHtml({
   const tableCount = safeItems.filter((it) => it.type === 'table_purple').length;
   const rollupCount = safeItems.filter((it) => it.type === 'rollup_1' || it.type === 'rollup_2').length;
   const boardCount = safeItems.filter((it) => it.type === 'board_660').length;
+  const boardCutoutCount = safeItems.filter((it) => it.type === 'board_cutout').length;
   const nonFixedItems = safeItems.filter((it) => !it.fixed && it.type !== 'carpet_red');
 
   const nowStr = new Date().toLocaleString('th-TH', {
@@ -542,7 +550,7 @@ export function generateSetupSheetHtml({
       <div>
         <h1>ผังจัดสถานที่นิทรรศการ — อาคารทันตพัฒนรักษ์</h1>
         <p class="subtitle">
-          ห้องประชุมขนาด ${widthCm} × ${lengthCm} × ${heightCm} ซม. (ช่วงเสาหลักผนังซ้าย 660 ซม. + ส่วนต่อ 200 ซม.) · คณะทันตแพทยศาสตร์ มหาวิทยาลัยเชียงใหม่
+          ห้องประชุมขนาด ${widthCm} × ${lengthCm} × ${heightCm} ซม. (ช่วงเสาฝั่งผนัง 556 ซม. + ส่วนต่อ 261 ซม.) · คณะทันตแพทยศาสตร์ มหาวิทยาลัยเชียงใหม่
         </p>
       </div>
       <div class="meta-badges">
@@ -562,7 +570,8 @@ export function generateSetupSheetHtml({
         <div class="legend">
           <span class="legend-item"><span class="swatch" style="background:#6d28d9"></span>โต๊ะพับคลุมผ้าม่วง (150×45)</span>
           <span class="legend-item"><span class="swatch" style="background:#0f766e"></span>Roll-Up (80×200)</span>
-          <span class="legend-item"><span class="swatch" style="background:#4c1d95;border-color:#d97706"></span>บอร์ดไวนิล 660 (576×213)</span>
+          <span class="legend-item"><span class="swatch" style="background:#4c1d95;border-color:#d97706"></span>Backdrop ฝั่งผนัง (550×250)</span>
+          <span class="legend-item"><span class="swatch" style="background:#0e7490;border-color:#d97706"></span>Backdrop เจาะกระจก (550×250)</span>
           <span class="legend-item"><span class="swatch" style="background:rgba(220,38,38,0.25);border-color:#dc2626"></span>พรมแดงเต็มห้อง</span>
         </div>
       </div>
@@ -590,13 +599,18 @@ export function generateSetupSheetHtml({
                 <td class="num-col"><strong>${rollupCount}</strong> ตัว</td>
               </tr>
               <tr>
-                <td>บอร์ดไวนิล 660 (ไฟล์ 650×240)</td>
-                <td class="num-col">576×213 ซม.</td>
+                <td>Backdrop ฝั่งผนัง (ทึบเต็มแผ่น)</td>
+                <td class="num-col">550×250 ซม.</td>
                 <td class="num-col"><strong>${boardCount}</strong> ชุด</td>
               </tr>
               <tr>
+                <td>Backdrop เจาะช่องกระจกซ้าย (126×126)</td>
+                <td class="num-col">550×250 ซม.</td>
+                <td class="num-col"><strong>${boardCutoutCount}</strong> ชุด</td>
+              </tr>
+              <tr>
                 <td>พรมแดงเต็มห้อง</td>
-                <td class="num-col">540×860 ซม.</td>
+                <td class="num-col">540×${lengthCm} ซม.</td>
                 <td class="num-col"><strong>${hasCarpet ? 'ปูเต็มห้อง (1 ผืน)' : 'ไม่ปู'}</strong></td>
               </tr>
               <tr class="total-row">
@@ -614,7 +628,7 @@ export function generateSetupSheetHtml({
           <ul style="margin:0;padding-left:18px;font-size:12.5px;color:#334155;line-height:1.65;">
             <li>ระยะในตารางวัดจาก <strong>ขอบชิ้นงานด้านใกล้ที่สุด</strong> ถึงผิวผนังด้านใน (หน่วย ซม.)</li>
             <li>แถบและลูกศรสีทองบนผัง 2D แสดง <strong>ทิศด้านหน้าของชิ้นงาน</strong></li>
-            <li>บอร์ดไวนิล 660 (กว้าง 576 ซม.) วางพอดีช่องระหว่างเสา 40×29 ซม. บนผนังซ้าย (ช่องว่างสุทธิ 580 ซม.)</li>
+            <li>Backdrop ฝั่งผนัง (กว้าง 550 × สูง 250 ซม.) วางในช่องระหว่างเสา 40×29 ซม. (กว้างสุทธิ 556 ซม. เว้นขอบข้างละ 3 ซม.)</li>
             <li>เว้นระยะหน้าประตูบานเลื่อน (190 ซม.) และหน้าต่างชมห้อง TORNOS (230 ซม.) เพื่อความสะดวกของแขก VIP</li>
           </ul>
         </div>
